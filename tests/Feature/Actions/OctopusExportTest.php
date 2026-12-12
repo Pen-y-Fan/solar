@@ -20,7 +20,7 @@ class OctopusExportTest extends TestCase
         $start = Carbon::parse('2024-06-15 00:00:00')->timezone('UTC');
         $end = Carbon::parse('2024-06-15 00:30:00')->timezone('UTC');
         Http::fake([
-            'https://api.octopus.energy/*' => Http::response([
+            'https://api.oegb-kraken.energy/*' => Http::response([
                 'results' => [
                     [
                         'consumption' => 0.001,

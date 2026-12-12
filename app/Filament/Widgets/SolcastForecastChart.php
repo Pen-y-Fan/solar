@@ -2,14 +2,10 @@
 
 namespace App\Filament\Widgets;
 
-use App\Application\Commands\Bus\CommandBus;
-use App\Application\Commands\Forecasting\RequestSolcastForecast;
 use App\Domain\Forecasting\Models\Forecast;
 use Filament\Widgets\ChartWidget;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Log;
-use Throwable;
 
 class SolcastForecastChart extends ChartWidget
 {
@@ -69,8 +65,6 @@ class SolcastForecastChart extends ChartWidget
 
     private function getDatabaseData(): Collection
     {
-        $this->updateSolcast();
-
         return Forecast::query()
             ->where('period_end', '>=', now()->startOfHour())
             ->orderBy('period_end')
@@ -81,16 +75,5 @@ class SolcastForecastChart extends ChartWidget
     protected function getType(): string
     {
         return 'line';
-    }
-
-    private function updateSolcast(): void
-    {
-        try {
-            /** @var CommandBus $bus */
-            $bus = app(CommandBus::class);
-            $bus->dispatch(new RequestSolcastForecast());
-        } catch (Throwable $th) {
-            Log::error('Error running forecast import action', ['error message' => $th->getMessage()]);
-        }
     }
 }

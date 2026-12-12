@@ -3,6 +3,7 @@
 namespace App\Filament\Resources;
 
 use App\Domain\Strategy\Actions\CalculateBatteryAction;
+use App\Domain\Strategy\Helpers\DateUtils;
 use App\Filament\Resources\StrategyResource\Action\GenerateAction;
 use App\Filament\Resources\StrategyResource\Pages;
 use App\Filament\Resources\StrategyResource\Widgets\CostChart;
@@ -141,6 +142,12 @@ class StrategyResource extends Resource
                     ->numeric(0)
                     ->toggleable(),
 
+                Tables\Columns\TextColumn::make('battery_average_cost')
+                    ->label('Bat. p/kWh')
+                    ->tooltip('Average cost of the stored battery energy, including the 20% efficiency overhead')
+                    ->numeric(2)
+                    ->toggleable(),
+
                 Tables\Columns\TextColumn::make('import_amount')
                     ->label('Import')
                     ->description(fn($record) => $record->import_amount * $record->import_value_inc_vat)
@@ -254,8 +261,8 @@ class StrategyResource extends Resource
                     ->dateTime(format: 'd/m/y H:i', timezone: 'Europe/London')
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
-            ->paginationPageOptions([48])
-            ->defaultPaginationPageOption(48)
+            ->paginationPageOptions([50])
+            ->defaultPaginationPageOption(50)
             ->defaultSort('period')
             ->filters([
                 Tables\Filters\SelectFilter::make('period')
@@ -268,9 +275,8 @@ class StrategyResource extends Resource
                             } catch (InvalidFormatException) {
                                 $day = now('Europe/London');
                             }
-                            $start = $day->copy()->subDay()->setTime(16, 0)->timezone('UTC');
-                            $end = $start->copy()->addDay();
-                            $query->whereBetween('period', [$start, $end]);
+                            [$start, $end] = DateUtils::calculateDateRange1600to1600($day->format('Y-m-d'));
+                            $query->where('period', '>=', $start)->where('period', '<', $end);
                         }
                     })
                     ->default(

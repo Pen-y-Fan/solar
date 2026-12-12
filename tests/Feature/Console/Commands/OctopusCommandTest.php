@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Console\Commands;
 
 use App\Application\Commands\Bus\CommandBus;
-use App\Application\Commands\Energy\ExportAgileRatesCommand;
 use App\Application\Commands\Energy\ExportOctopusUsageCommand;
-use App\Application\Commands\Energy\ImportAgileRatesCommand;
 use App\Application\Commands\Energy\ImportOctopusUsageCommand;
+use App\Application\Commands\Energy\RefreshOctopusTariffsCommand;
 use App\Application\Commands\Energy\SyncOctopusAccountCommand;
 use App\Events\AgileRatesUpdated;
 use App\Support\Actions\ActionResult;
@@ -46,12 +45,7 @@ final class OctopusCommandTest extends TestCase
             ->andReturn($successResult);
 
         $bus->shouldReceive('dispatch')
-            ->with(m::type(ImportAgileRatesCommand::class))
-            ->once()
-            ->andReturn($successResult);
-
-        $bus->shouldReceive('dispatch')
-            ->with(m::type(ExportAgileRatesCommand::class))
+            ->with(m::type(RefreshOctopusTariffsCommand::class))
             ->once()
             ->andReturn($successResult);
 

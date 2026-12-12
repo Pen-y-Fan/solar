@@ -177,6 +177,238 @@ final class GenerateStrategyActionExecuteTest extends TestCase
         $this->assertDatabaseCount(Strategy::class, 0);
     }
 
+    public function testAutumnClockChangeCycleGeneratesFiftySlotsAndExcludesTheNextCycle(): void
+    {
+        $start = CarbonImmutable::parse('2026-10-24 16:00:00', 'Europe/London')->utc();
+        $end = CarbonImmutable::parse('2026-10-25 16:00:00', 'Europe/London')->utc();
+        $this->seedFluxCycle($start, 52);
+
+        $action = app(GenerateStrategyAction::class);
+        $action->filter = '2026-10-25';
+        $result = $action->execute();
+
+        $this->assertTrue($result->isSuccess(), (string) $result->getMessage());
+        $this->assertStringStartsWith('50 strategies generated', (string) $result->getMessage());
+        $this->assertDatabaseCount(Strategy::class, 50);
+        $this->assertSame(
+            $end->subMinutes(30)->format('Y-m-d H:i:s'),
+            Strategy::query()->orderByDesc('period')->firstOrFail()->period->format('Y-m-d H:i:s'),
+        );
+        $this->assertSame(0, Strategy::query()->where('period', '>=', $end)->count());
+    }
+
+    public function testSpringClockChangeCycleGeneratesFortySixSlots(): void
+    {
+        $start = CarbonImmutable::parse('2026-03-28 16:00:00', 'Europe/London')->utc();
+        $this->seedFluxCycle($start, 52);
+
+        $action = app(GenerateStrategyAction::class);
+        $action->filter = '2026-03-29';
+        $result = $action->execute();
+
+        $this->assertTrue($result->isSuccess(), (string) $result->getMessage());
+        $this->assertStringStartsWith('46 strategies generated', (string) $result->getMessage());
+        $this->assertDatabaseCount(Strategy::class, 46);
+    }
+
+    public function testPreviousCycleBatteryValueIsCarriedIntoTheNextCycleAndPersisted(): void
+    {
+        $start = CarbonImmutable::parse('2026-12-11 16:00:00', 'Europe/London')->utc();
+        $this->seedFluxCycle($start, 48);
+        Strategy::factory()->create([
+            'period' => $start->subMinutes(30),
+            'battery_percentage_manual' => 100,
+            'battery_average_cost' => 25.0,
+        ]);
+
+        $action = app(GenerateStrategyAction::class);
+        $action->filter = '2026-12-12';
+        $result = $action->execute();
+
+        $this->assertTrue($result->isSuccess(), (string) $result->getMessage());
+        $this->assertStringNotContainsString('initialised from the Flux rate', (string) $result->getMessage());
+        $this->assertFalse($action->usedFallbackBatteryValuation);
+
+        $first = Strategy::query()->where('period', $start)->firstOrFail();
+        $this->assertEqualsWithDelta(25.0, $first->battery_average_cost, 1e-4, 'Carried from the previous cycle');
+
+        $reset = Strategy::query()->where('period', '2026-12-12 02:00:00')->firstOrFail();
+        $this->assertEqualsWithDelta(16.14 * 1.2, $reset->battery_average_cost, 1e-4, 'Reset to the Flux rate');
+
+        $last = Strategy::query()->orderByDesc('period')->firstOrFail();
+        $this->assertNotNull($last->battery_average_cost);
+        $this->assertGreaterThanOrEqual(16.14 * 1.2 - 1e-4, $last->battery_average_cost);
+        $this->assertNotNull($action->baselineComparisonCost);
+        $this->assertNotNull($action->optimizedComparisonCost);
+        $this->assertNotEquals($action->baselineCost, $action->baselineComparisonCost);
+    }
+
+    public function testMissingPreviousBatteryValueFallsBackToTheFluxRateVisibly(): void
+    {
+        $start = CarbonImmutable::parse('2026-12-11 16:00:00', 'Europe/London')->utc();
+        $this->seedFluxCycle($start, 48);
+
+        $action = app(GenerateStrategyAction::class);
+        $action->filter = '2026-12-12';
+        $result = $action->execute();
+
+        $this->assertTrue($result->isSuccess(), (string) $result->getMessage());
+        $this->assertStringContainsString(
+            'Battery storage cost was initialised from the Flux rate',
+            (string) $result->getMessage(),
+        );
+        $this->assertTrue($action->usedFallbackBatteryValuation);
+
+        $first = Strategy::query()->where('period', $start)->firstOrFail();
+        $this->assertEqualsWithDelta(16.14 * 1.2, $first->battery_average_cost, 1e-4);
+    }
+
+    public function testGeneratedSlotsCarryTheStoredTariffRates(): void
+    {
+        $start = CarbonImmutable::parse('2026-12-12 16:00:00', 'Europe/London')->utc();
+        $this->seedFluxCycle($start, 48);
+
+        $action = app(GenerateStrategyAction::class);
+        $action->filter = '2026-12-13';
+        $result = $action->execute();
+
+        $this->assertTrue($result->isSuccess(), (string) $result->getMessage());
+        $this->assertSame(
+            ['16.14' => 6, '26.73' => 36, '37.33' => 6],
+            Strategy::query()
+                ->orderBy('import_value_inc_vat')
+                ->pluck('import_value_inc_vat')
+                ->map(static fn (float $rate): string => number_format($rate, 2))
+                ->countBy()
+                ->all(),
+        );
+        $this->assertEqualsWithDelta(
+            16.14,
+            Strategy::query()->where('period', '2026-12-13 02:00:00')->firstOrFail()->import_value_inc_vat,
+            1e-6,
+        );
+        $this->assertEqualsWithDelta(
+            37.33,
+            Strategy::query()->where('period', '2026-12-12 18:30:00')->firstOrFail()->import_value_inc_vat,
+            1e-6,
+        );
+        $this->assertSame(48, Strategy::query()->where('export_value_inc_vat', 11.1)->count());
+    }
+
+    public function testMissingImportRatesFailClearlyInsteadOfPricingSlotsAtZero(): void
+    {
+        $start = CarbonImmutable::parse('2026-12-12 16:00:00', 'Europe/London')->utc();
+        $this->seedFluxCycle($start, 48);
+        AgileImport::query()->where('valid_from', '>=', '2026-12-12 23:00:00')->delete();
+
+        $action = app(GenerateStrategyAction::class);
+        $action->filter = '2026-12-13';
+        $result = $action->execute();
+
+        $this->assertFalse($result->isSuccess());
+        $this->assertSame(GenerateStrategyAction::MISSING_RATES, $result->getCode());
+        $this->assertSame(
+            'No Octopus tariff rate is stored for 34 of the 48 half-hour slots, from Sat 12th Dec 23:00.',
+            $result->getMessage(),
+        );
+        $this->assertDatabaseCount(Strategy::class, 0);
+    }
+
+    public function testMissingExportRatesFailOnceTheFixedOutgoingTariffNoLongerApplies(): void
+    {
+        $start = CarbonImmutable::parse('2026-12-12 16:00:00', 'Europe/London')->utc();
+        $this->seedFluxCycle($start, 48);
+        AgileExport::query()->where('valid_from', '2026-12-13 10:00:00')->delete();
+
+        $action = app(GenerateStrategyAction::class);
+        $action->filter = '2026-12-13';
+        $result = $action->execute();
+
+        $this->assertFalse($result->isSuccess());
+        $this->assertSame(GenerateStrategyAction::MISSING_RATES, $result->getCode());
+        $this->assertSame(
+            'No Octopus tariff rate is stored for 1 of the 48 half-hour slots, from Sun 13th Dec 10:00.',
+            $result->getMessage(),
+        );
+        $this->assertDatabaseCount(Strategy::class, 0);
+    }
+
+    public function testMissingExportRatesUseTheFixedOutgoingRateWhileThatTariffApplied(): void
+    {
+        $start = CarbonImmutable::parse('2026-10-05 16:00:00', 'Europe/London')->utc();
+        $this->seedFluxCycle($start, 48);
+        AgileExport::query()->delete();
+
+        $action = app(GenerateStrategyAction::class);
+        $action->filter = '2026-10-06';
+        $result = $action->execute();
+
+        $this->assertTrue($result->isSuccess(), (string) $result->getMessage());
+        $this->assertNull($result->getCode());
+        $this->assertSame(48, Strategy::query()->where('export_value_inc_vat', 12.0)->count());
+    }
+
+    public function testAFailureForAnotherReasonIsNotReportedAsMissingRates(): void
+    {
+        $this->bindInverterRepoReturning(collect(), collect());
+
+        $action = app(GenerateStrategyAction::class);
+        $action->filter = '2026-12-13';
+        $result = $action->execute();
+
+        $this->assertFalse($result->isSuccess());
+        $this->assertNull($result->getCode());
+    }
+
+    /**
+     * Seed forecasts, Flux-shaped import/export rates and flat consumption for consecutive half-hour slots.
+     */
+    private function seedFluxCycle(CarbonImmutable $start, int $slots): void
+    {
+        $forecasts = [];
+        $imports = [];
+        $exports = [];
+        $consumption = collect();
+
+        for ($slot = 0; $slot < $slots; $slot++) {
+            $period = $start->addMinutes(30 * $slot);
+            $londonTime = $period->setTimezone('Europe/London')->format('H:i');
+            $importRate = match (true) {
+                $londonTime >= '02:00' && $londonTime < '05:00' => 16.14,
+                $londonTime >= '16:00' && $londonTime < '19:00' => 37.33,
+                default => 26.73,
+            };
+
+            $forecasts[] = [
+                'period_end' => $period,
+                'pv_estimate' => 0.0,
+                'pv_estimate10' => 0.0,
+                'pv_estimate90' => 0.0,
+            ];
+            $imports[] = [
+                'valid_from' => $period,
+                'valid_to' => $period->addMinutes(30),
+                'value_exc_vat' => $importRate / 1.05,
+                'value_inc_vat' => $importRate,
+            ];
+            $exports[] = [
+                'valid_from' => $period,
+                'valid_to' => $period->addMinutes(30),
+                'value_exc_vat' => 11.1,
+                'value_inc_vat' => 11.1,
+            ];
+        }
+
+        foreach (new CarbonPeriod($start->startOfDay(), '30 minutes', 48) as $time) {
+            $consumption->add($this->makeConsumption($time->format('H:i:s'), 0.1));
+        }
+
+        Forecast::upsert($forecasts, 'period_end');
+        AgileImport::upsert($imports, 'valid_from');
+        AgileExport::upsert($exports, 'valid_from');
+        $this->bindInverterRepoReturning($consumption, $consumption);
+    }
+
     private function generateForecastData(CarbonImmutable $start): void
     {
         $forecastData = [];

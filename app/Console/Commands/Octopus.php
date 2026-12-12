@@ -3,10 +3,9 @@
 namespace App\Console\Commands;
 
 use App\Application\Commands\Bus\CommandBus;
-use App\Application\Commands\Energy\ExportAgileRatesCommand;
 use App\Application\Commands\Energy\ExportOctopusUsageCommand;
-use App\Application\Commands\Energy\ImportAgileRatesCommand;
 use App\Application\Commands\Energy\ImportOctopusUsageCommand;
+use App\Application\Commands\Energy\RefreshOctopusTariffsCommand;
 use App\Application\Commands\Energy\SyncOctopusAccountCommand;
 use Illuminate\Console\Command;
 
@@ -37,8 +36,7 @@ class Octopus extends Command
             'Octopus account sync' => new SyncOctopusAccountCommand(),
             'Octopus usage import' => new ImportOctopusUsageCommand(),
             'Octopus usage export' => new ExportOctopusUsageCommand(),
-            'Octopus Agile import' => new ImportAgileRatesCommand(),
-            'Octopus Agile export' => new ExportAgileRatesCommand(),
+            'Octopus tariff refresh' => new RefreshOctopusTariffsCommand(),
         ];
 
         foreach ($commands as $label => $command) {

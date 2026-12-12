@@ -20,13 +20,14 @@ final class OctopusExportActionTest extends TestCase
     {
         // Provide required config values expected by the action
         Config::set('octopus.api_key', 'test_api_key');
+        Config::set('octopus.api_base_url', 'https://api.oegb-kraken.energy');
         Config::set('octopus.export_mpan', 'mpan999');
         Config::set('octopus.export_serial_number', 'serialXYZ');
 
         $start = now('Europe/London')->startOfHour();
 
         Http::fake([
-            'https://api.octopus.energy/*/consumption*' => Http::response([
+            'https://api.oegb-kraken.energy/*/consumption*' => Http::response([
                 'results' => [
                     [
                         'consumption' => 0.002,

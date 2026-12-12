@@ -6,11 +6,11 @@ namespace Tests\Feature\Filament\Widgets;
 
 use App\Application\Commands\Bus\CommandBus;
 use App\Application\Commands\Contracts\Command;
-use App\Application\Commands\Forecasting\RequestSolcastActual;
 use App\Support\Actions\ActionResult;
 use App\Domain\Forecasting\Models\ActualForecast;
 use App\Domain\User\Models\User;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
 use Tests\TestCase;
 use App\Filament\Widgets\SolcastActualChart;
@@ -33,9 +33,10 @@ final class SolcastActualChartTest extends TestCase
         $this->actingAs($this->user);
     }
 
-    public function testSolcastActualChartTriggersCommandDispatchWhenNoData(): void
+    public function testSolcastActualChartNeverFetchesFromSolcastWhenNoDataIsStored(): void
     {
         $calls = (object) ['count' => 0];
+        Http::fake();
 
         // Bind a fake CommandBus to observe dispatches
         $fakeBus = new class ($calls) implements CommandBus
@@ -46,9 +47,7 @@ final class SolcastActualChartTest extends TestCase
 
             public function dispatch(Command $command): ActionResult
             {
-                if ($command instanceof RequestSolcastActual) {
-                    $this->calls->count++;
-                }
+                $this->calls->count++;
 
                 return ActionResult::success();
             }
@@ -59,7 +58,9 @@ final class SolcastActualChartTest extends TestCase
             ->test(SolcastActualChart::class)
             ->assertSuccessful();
 
-        $this->assertSame(1, $calls->count, 'RequestSolcastActual should be dispatched once when no data exists');
+        $this->assertSame(0, $calls->count, 'Rendering the chart must not dispatch any command');
+        Http::assertNothingSent();
+        $this->assertDatabaseCount('solcast_allowance_states', 0);
     }
 
     public function testSolcastActualChartRendersWithSeededDataWithoutUpdate(): void

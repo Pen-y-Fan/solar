@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace App\Domain\Energy\Actions;
 
+use App\Support\Actions\ActionResult;
+use App\Support\Actions\Contracts\ActionInterface;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use App\Support\Actions\ActionResult;
-use App\Support\Actions\Contracts\ActionInterface;
 
 class Account implements ActionInterface
 {
     /**
      * @deprecated Use execute() returning ActionResult instead.
      */
-    public function run()
+    public function run(): void
     {
         $this->execute();
     }
@@ -26,9 +26,11 @@ class Account implements ActionInterface
         try {
             Log::info('Start running Octopus account action');
             $this->getAccountData();
+
             return ActionResult::success(null, 'Octopus account fetched');
         } catch (\Throwable $e) {
-            Log::warning('Account action failed', ['exception' => $e->getMessage()]);
+            Log::warning('Account action failed', ['exception' => $e::class]);
+
             return ActionResult::failure($e->getMessage());
         }
     }
@@ -36,33 +38,27 @@ class Account implements ActionInterface
     /**
      * @throws \Throwable
      */
-    private function getAccountData()
+    private function getAccountData(): void
     {
         $api = Config::get('octopus.api_key');
         $account = Config::get('octopus.account');
-
-        $url = sprintf(
-            // https://developer.octopus.energy/rest/guides/endpoints
-            // https://api.octopus.energy/v1/accounts/<account-number>/
-            // The account endpoint is available to all customers, but you will need to authenticate with your API key.
-            'https://api.octopus.energy/v1/accounts/%s/',
-            $account
-        );
+        $baseUrl = rtrim((string) Config::get('octopus.api_base_url'), '/');
+        $url = sprintf('%s/v1/accounts/%s/', $baseUrl, rawurlencode((string) $account));
 
         try {
-            $response = Http::withBasicAuth($api, '')->get($url);
+            $response = Http::acceptJson()->withBasicAuth((string) $api, '')->get($url);
         } catch (ConnectionException $e) {
-            Log::error('There was a connection error trying to get Octopus account data:' . $e->getMessage());
-            throw new \RuntimeException('There was a connection error trying to get Octopus account data:'
-                . $e->getMessage());
+            Log::error('There was a connection error trying to get Octopus account data.');
+            throw new \RuntimeException(
+                'There was a connection error trying to get Octopus account data.',
+                previous: $e
+            );
         }
 
-        $data = $response->json();
         Log::info(
             'Octopus account action',
             [
                 'successful' => $response->successful(),
-                'json' => $data,
             ]
         );
 

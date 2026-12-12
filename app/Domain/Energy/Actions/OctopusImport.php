@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Domain\Energy\Actions;
 
 use App\Domain\Energy\Models\OctopusImport as OctopusImportModel;
+use App\Support\Actions\ActionResult;
+use App\Support\Actions\Contracts\ActionInterface;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use App\Support\Actions\ActionResult;
-use App\Support\Actions\Contracts\ActionInterface;
 
 class OctopusImport implements ActionInterface
 {
@@ -58,6 +58,7 @@ class OctopusImport implements ActionInterface
             return ActionResult::success(['records' => count($data)], 'Octopus import updated');
         } catch (\Throwable $e) {
             Log::warning('OctopusImport failed', ['exception' => $e->getMessage()]);
+
             return ActionResult::failure($e->getMessage());
         }
     }
@@ -70,13 +71,15 @@ class OctopusImport implements ActionInterface
         $api = Config::get('octopus.api_key');
         $importMpan = Config::get('octopus.import_mpan');
         $importSerialNumber = Config::get('octopus.import_serial_number');
+        $baseUrl = rtrim((string) Config::get('octopus.api_base_url'), '/');
 
         $url = sprintf(
             // https://developer.octopus.energy/rest/guides/endpoints
             // ?page_size=200&period_from=2023-03-29T00:00Z&period_to=2023-03-29T01:29Z&order_by=period
-            'https://api.octopus.energy/v1/electricity-meter-points/%s/meters/%s/consumption?page_size=200',
-            $importMpan,
-            $importSerialNumber,
+            '%s/v1/electricity-meter-points/%s/meters/%s/consumption?page_size=200',
+            $baseUrl,
+            rawurlencode((string) $importMpan),
+            rawurlencode((string) $importSerialNumber),
         );
 
         try {
@@ -88,13 +91,7 @@ class OctopusImport implements ActionInterface
         }
 
         $data = $response->json();
-        Log::info(
-            'Octopus import action',
-            [
-                'successful' => $response->successful(),
-                'json' => $data,
-            ]
-        );
+        Log::info('Octopus import action', ['successful' => $response->successful()]);
 
         throw_if($response->failed(), 'Unsuccessful Octopus import, check the log file for more details.');
 

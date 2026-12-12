@@ -141,5 +141,41 @@ class CalculateBatteryPercentageTest extends TestCase
         $this->assertEqualsWithDelta(0, $result->chargeAmount, 0.01);
         $this->assertEqualsWithDelta(0, $result->importAmount, 0.01);
         $this->assertEqualsWithDelta(0.6, $result->exportAmount, 0.01);
+        $this->assertEqualsWithDelta(0.4, $result->pvChargeAmount, 0.01);
+        $this->assertEqualsWithDelta(0, $result->dischargeAmount, 0.01);
+    }
+
+    public function testCalculateReportsDischargeLimitedToTheUsableBattery(): void
+    {
+        $result = (new CalculateBatteryPercentage())
+            ->startBatteryPercentage(25)
+            ->consumption(1.5)
+            ->estimatePVkWh(0.0)
+            ->isCharging(false)
+            ->calculate();
+
+        $this->assertEqualsWithDelta(0.6, $result->dischargeAmount, 0.0001);
+        $this->assertEqualsWithDelta(0.0, $result->pvChargeAmount, 0.0001);
+        $this->assertNull($result->averageStorageCost);
+    }
+
+    public function testCalculateSplitsChargingBetweenPvAndGrid(): void
+    {
+        $result = (new CalculateBatteryPercentage())
+            ->startBatteryPercentage(25)
+            ->consumption(1.1)
+            ->estimatePVkWh(4.0)
+            ->isCharging(true)
+            ->calculate();
+
+        $this->assertEqualsWithDelta(0.1, $result->chargeAmount, 0.0001);
+        $this->assertEqualsWithDelta(0.9, $result->pvChargeAmount, 0.0001);
+        $this->assertEqualsWithDelta(0.0, $result->dischargeAmount, 0.0001);
+    }
+
+    public function testPercentageToKwhUsesTheBatteryCapacity(): void
+    {
+        $this->assertEqualsWithDelta(0.4, CalculateBatteryPercentage::percentageToKwh(10), 0.0001);
+        $this->assertEqualsWithDelta(4.0, CalculateBatteryPercentage::percentageToKwh(100), 0.0001);
     }
 }

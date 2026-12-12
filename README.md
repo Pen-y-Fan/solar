@@ -186,6 +186,10 @@ Existing customers can generate a key: https://octopus.energy/dashboard/new/acco
 
 Once generated, update the OCTOPUS_ACCOUNT, API_KEY, MPANs, and SERIAL_NUMBERs in the **.env** file.
 
+The import and export tariffs are found from the account's agreements for the two MPANs, and their rates are
+refreshed daily (see [Scheduled commands](#scheduled-commands)). Requests go to `https://api.oegb-kraken.energy`; set
+`OCTOPUS_API_BASE_URL` in the **.env** file to use a different host.
+
 ### Solis API access (optional)
 
 Solis customers and sign up for support and request an API for personal use: https://solis-service.solisinverters.com
@@ -264,9 +268,14 @@ all, or the following key commands:
           Bus.
 - Octopus Energy:
     - `php artisan app:octopus`
-        - Fetch usage/cost data and Agile tariffs.
+        - Sync the account, fetch import and export usage, and refresh the account tariff rates.
     - `php artisan app:octopus-account`
         - Fetch and log account details.
+    - `php artisan app:refresh-octopus-tariffs {--from=}`
+        - Fetch the import and export rates of the account's current tariffs for the last 24 hours and the next 48
+          hours. Uses Command Bus.
+        - `--from=YYYY-MM-DD` also fetches the rates since that Europe/London date (one-off backfill).
+        - Also available as the “Fetch Tariff” action on the Strategies page.
 - Inverter import:
     - `php artisan app:inverter`
         - Import Solis inverter XLS files from `storage/app/uploads/`.
@@ -278,6 +287,10 @@ all, or the following key commands:
         - Fetch the inverter list from the Solis API and find the first inverter's id (useful for setting
           `SOLIS_INVERTER_ID` in `.env`).
 - Maintenance:
+    - `php artisan app:backup-database {--keep=14}`
+        - Checkpoint and copy the SQLite database to `storage/app/backups`, keeping the latest `--keep` backups.
+    - `php artisan app:reset-authentication {email}`
+        - Reset one user's app-based two-factor authentication (see [Generate APP_KEY](#generate-app_key)).
     - `php artisan solcast:prune-logs {--days=}`
         - Prune `solcast_allowance_logs` older than the retention window (default 14 days, or override with `--days`).
     - `php artisan test:coverage {--format=html} {--open}`
@@ -288,6 +301,32 @@ Notes:
 
 - All Solcast requests are governed by `SolcastAllowanceService` (daily cap, per-endpoint min intervals, and 429
   backoff). There is a maximum of eight requests per day (UTC) using a free hobbyist plan.
+
+### Scheduled commands
+
+Laravel's scheduler runs these commands automatically. The schedule is defined in `routes/console.php`:
+
+- `app:refresh-octopus-tariffs` — daily at 16:30 Europe/London
+- `app:forecast` — daily at 00:00, 08:02 and 16:04 UTC
+- `app:backup-database` — daily at 00:00
+
+```shell
+# List the scheduled commands and when each is next due
+php artisan schedule:list
+
+# Run the scheduler locally in the foreground (Herd and Sail do not run it)
+php artisan schedule:work
+```
+
+The production Docker container runs the scheduler itself; no host cron job is needed. See
+[docs/deployment.md](docs/deployment.md).
+
+## Deployment
+
+Production runs in Docker using `docker-compose.prod.yml`:
+
+- [docs/deployment.md](docs/deployment.md) — release procedure, scheduled jobs, manual commands, and rollback
+- [docker/production/README.md](docker/production/README.md) — first-time server setup with Cloudflare Tunnel
 
 ## Packages
 

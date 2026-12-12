@@ -2,14 +2,10 @@
 
 namespace App\Filament\Widgets;
 
-use App\Application\Commands\Bus\CommandBus;
-use App\Application\Commands\Forecasting\RequestSolcastActual;
 use App\Domain\Forecasting\Models\ActualForecast;
 use Filament\Widgets\ChartWidget;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Log;
-use Throwable;
 
 class SolcastActualChart extends ChartWidget
 {
@@ -65,22 +61,9 @@ class SolcastActualChart extends ChartWidget
 
     private function getDatabaseData(): Collection
     {
-        $this->updateSolcast();
-
         return ActualForecast::query()
             ->where('period_end', '>=', now()->startOfHour()->subDay())->orderBy('period_end')
             ->limit(48)
             ->get();
-    }
-
-    private function updateSolcast(): void
-    {
-        try {
-            /** @var CommandBus $bus */
-            $bus = app(CommandBus::class);
-            $bus->dispatch(new RequestSolcastActual());
-        } catch (Throwable $th) {
-            Log::error('Error running actual forecast import action', ['error message' => $th->getMessage()]);
-        }
     }
 }
