@@ -210,6 +210,26 @@ Generate an APP_KEY using the artisan command:
 php artisan key:generate
 ```
 
+Keep `APP_KEY` safe and unchanged for an existing installation. Encrypted data, including two-factor authentication
+secrets and recovery codes, cannot be decrypted with a different key. This also applies when copying a database from
+production to development.
+
+If the key was rotated and the previous key is available, set `APP_PREVIOUS_KEYS` to the previous `APP_KEY` value (or
+a comma-separated list of previous keys), and clear any cached configuration with `php artisan config:clear`. Treat
+previous keys as secrets: do not copy a production key to development unless that environment is trusted to access
+production encrypted data.
+
+If the original key is unavailable or should not be shared, an administrator with console access can reset one user's
+app-based two-factor authentication on the affected installation:
+
+```shell
+php artisan app:reset-authentication user@example.com
+```
+
+Confirm the prompt to clear that user's authenticator secret and recovery codes. At the next login the user must set up
+two-factor authentication again. This reset does not recover other encrypted data; those values still require their
+original key.
+
 ## Install Database
 
 This project uses models and seeders to generate the tables for the database.
