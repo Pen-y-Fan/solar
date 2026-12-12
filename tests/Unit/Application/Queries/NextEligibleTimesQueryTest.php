@@ -27,7 +27,6 @@ final class NextEligibleTimesQueryTest extends TestCase
 
         /** @var m\MockInterface&SolcastAllowanceContract $svc */
         $svc = m::mock(SolcastAllowanceContract::class);
-        // @phpstan-ignore-next-line mock expectation
         $svc->shouldReceive('currentStatus')->once()->andReturn($status);
 
         $query = new NextEligibleTimesQuery($svc);
@@ -51,7 +50,6 @@ final class NextEligibleTimesQueryTest extends TestCase
 
         /** @var m\MockInterface&SolcastAllowanceContract $svc */
         $svc = m::mock(SolcastAllowanceContract::class);
-        // @phpstan-ignore-next-line mock expectation
         $svc->shouldReceive('currentStatus')->once()->andReturn($status);
 
         $query = new NextEligibleTimesQuery($svc);
@@ -83,7 +81,6 @@ final class NextEligibleTimesQueryTest extends TestCase
 
         /** @var m\MockInterface&SolcastAllowanceContract $svc */
         $svc = m::mock(SolcastAllowanceContract::class);
-        // @phpstan-ignore-next-line mock expectation
         $svc->shouldReceive('currentStatus')->once()->andReturn($status);
 
         $query = new NextEligibleTimesQuery($svc);
@@ -102,7 +99,6 @@ final class NextEligibleTimesQueryTest extends TestCase
             lastAttemptForecast: $now, // +5h => 15:00 > reset 11:00 => clamp to reset
             lastAttemptActual: $now->subHours(2), // +1h => 09:00 -> clamp to now
         );
-        // @phpstan-ignore-next-line mock expectation
         $svc->shouldReceive('currentStatus')->once()->andReturn($status2);
         $result2 = $query->run($now);
         $this->assertSame('2025-01-01T11:00:00+00:00', $result2['forecast']?->toIso8601String());

@@ -32,7 +32,6 @@ final class ExportAgileRatesCommandHandlerTest extends TestCase
     {
         /** @var m\MockInterface&AgileExportAction $action */
         $action = m::mock(AgileExportAction::class);
-        // @phpstan-ignore-next-line
         $action->shouldReceive('execute')->once()->andReturn(ActionResult::failure('boom'));
 
         $handler = new ExportAgileRatesCommandHandler($action);

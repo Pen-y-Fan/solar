@@ -26,7 +26,6 @@ final class SolcastAllowanceStatusQueryTest extends TestCase
 
         /** @var m\MockInterface&SolcastAllowanceContract $svc */
         $svc = m::mock(SolcastAllowanceContract::class);
-        // @phpstan-ignore-next-line mock expectation
         $svc->shouldReceive('currentStatus')->once()->andReturn($status);
 
         $query = new SolcastAllowanceStatusQuery($svc);

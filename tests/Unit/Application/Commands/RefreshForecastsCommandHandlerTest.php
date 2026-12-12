@@ -24,11 +24,9 @@ final class RefreshForecastsCommandHandlerTest extends TestCase
         /** @var m\MockInterface&ForecastAction $forecast */
         $forecast = m::mock(ForecastAction::class);
 
-        // @phpstan-ignore-next-line mock expectation
         $actual->shouldReceive('execute')->once()->andReturn(
             ActionResult::success(['records' => 24], 'Actual forecast updated')
         );
-        // @phpstan-ignore-next-line mock expectation
         $forecast->shouldReceive('execute')->once()->andReturn(
             ActionResult::success(['records' => 72], 'Forecast updated')
         );
@@ -60,7 +58,6 @@ final class RefreshForecastsCommandHandlerTest extends TestCase
         /** @var m\MockInterface&ForecastAction $forecast */
         $forecast = m::mock(ForecastAction::class);
 
-        // @phpstan-ignore-next-line mock expectation
         $actual->shouldReceive('execute')->once()->andReturn(ActionResult::failure('No API key'));
         // Forecast should not be called in this case
         $forecast->shouldNotReceive('execute');
@@ -86,11 +83,9 @@ final class RefreshForecastsCommandHandlerTest extends TestCase
         /** @var m\MockInterface&ForecastAction $forecast */
         $forecast = m::mock(ForecastAction::class);
 
-        // @phpstan-ignore-next-line mock expectation
         $actual->shouldReceive('execute')->once()->andReturn(
             ActionResult::success(['records' => 10], 'Actual forecast updated')
         );
-        // @phpstan-ignore-next-line mock expectation
         $forecast->shouldReceive('execute')->once()->andReturn(ActionResult::failure('Rate limit'));
 
         $handler = new RefreshForecastsCommandHandler($actual, $forecast);

@@ -72,15 +72,10 @@ final class CalculateBatteryCommandHandlerTest extends TestCase
         // Mock calculator to throw when calculate() is called
         /** @var m\MockInterface&CalculateBatteryPercentage $calculator */
         $calculator = m::mock(CalculateBatteryPercentage::class);
-        // @phpstan-ignore-next-line mock expectation
         $calculator->shouldReceive('startBatteryPercentage')->andReturnSelf();
-        // @phpstan-ignore-next-line mock expectation
         $calculator->shouldReceive('isCharging')->andReturnSelf();
-        // @phpstan-ignore-next-line mock expectation
         $calculator->shouldReceive('consumption')->andReturnSelf();
-        // @phpstan-ignore-next-line mock expectation
         $calculator->shouldReceive('estimatePVkWh')->andReturnSelf();
-        // @phpstan-ignore-next-line mock expectation
         $calculator->shouldReceive('calculate')->andThrow(new RuntimeException('boom'));
 
         // Seed one strategy for today so handler iterates
