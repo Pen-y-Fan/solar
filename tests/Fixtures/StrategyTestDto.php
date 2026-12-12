@@ -20,6 +20,7 @@ final class StrategyTestDto
     public ?float $battery_percentage1 = null;
     public ?float $battery_charge_amount = null;
     public ?float $battery_percentage_manual = null;
+    public ?float $battery_average_cost = null;
     public ?float $import_amount = null;
     public ?float $export_amount = null;
 

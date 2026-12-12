@@ -29,12 +29,15 @@ final class CopyConsumptionWeekAgoCommandHandler implements CommandHandler
             $count = 0;
             $updates = [];
 
-            $strategies = Strategy::query()->whereBetween('period', [$start, $end])->get([
-                'id',
-                'consumption_last_week',
-                'consumption_average',
-                'consumption_manual',
-            ]);
+            $strategies = Strategy::query()
+                ->where('period', '>=', $start)
+                ->where('period', '<', $end)
+                ->get([
+                    'id',
+                    'consumption_last_week',
+                    'consumption_average',
+                    'consumption_manual',
+                ]);
 
             foreach ($strategies as $strategy) {
                 $consumptionData = $strategy->getConsumptionDataValueObject();

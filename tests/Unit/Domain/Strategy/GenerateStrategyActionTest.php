@@ -342,4 +342,78 @@ final class GenerateStrategyActionTest extends TestCase
         $this->assertTrue($action->baseStrategy[1]->strategy_manual); // preserved
         $this->assertFalse($action->baseStrategy[0]->strategy_manual); // set to strategy1=false
     }
+
+    /**
+     * @throws ReflectionException
+     */
+    public function testCalculateFinalCostSelectsByEfficiencyAwareComparisonInsteadOfCashCost(): void
+    {
+        $action = $this->makeAction();
+        $start = CarbonImmutable::parse('2026-12-11 16:00:00', 'UTC');
+        $strategies = collect();
+        $periods = new CarbonPeriod($start, '30 minutes', 4);
+        foreach ($periods as $i => $period) {
+            $forecast = $this->forecastEntry($period, 26.73, 11.1, 0.0);
+            $strategy = $this->buildStrategyObject($i, $period, $forecast);
+            $strategy->consumption_manual = 0.0;
+            $strategy->import_value_inc_vat = 26.73;
+            $strategy->strategy1 = $i === 0;
+            $strategy->strategy2 = $i === 3;
+            $strategy->strategy_manual = false;
+            $strategies->add($strategy);
+        }
+        $action->baseStrategy = $strategies;
+        (new ReflectionProperty(GenerateStrategyAction::class, 'startBatteryPercentage'))->setValue($action, 50);
+        (new ReflectionProperty(GenerateStrategyAction::class, 'startBatteryAverageCost'))->setValue($action, 20.0);
+        $action->optimizedCost = 5.0;
+        $action->baselineCost = 10.0;
+        $action->optimizedComparisonCost = 12.0;
+        $action->baselineComparisonCost = 8.0;
+
+        (new ReflectionMethod($action, 'calculateFinalCost'))->invoke($action);
+
+        $this->assertFalse($action->baseStrategy[0]->strategy_manual, 'Cheaper cash strategy 1 is not selected');
+        $this->assertTrue($action->baseStrategy[3]->strategy_manual, 'Strategy 2 wins on the comparison cost');
+        $this->assertSame(5.0, $action->optimizedCost, 'Reported cash costs are unchanged');
+        $this->assertSame(10.0, $action->baselineCost);
+        $this->assertFalse($action->usedFallbackBatteryValuation);
+        $this->assertEqualsWithDelta(20.0, $action->baseStrategy[0]->battery_average_cost, 1e-9);
+        $this->assertEqualsWithDelta(
+            (2.0 * 20.0 + 1.0 * 26.73 * 1.2) / 3.0,
+            $action->baseStrategy[3]->battery_average_cost,
+            1e-9,
+            'Closing average carries the grid top-up with the 20% overhead'
+        );
+        $this->assertEqualsWithDelta(1.0, $action->baseStrategy[3]->battery_charge_amount, 1e-9);
+    }
+
+    /**
+     * @throws ReflectionException
+     */
+    public function testStrategyCostsExposeCashAndComparisonCostsSeparately(): void
+    {
+        $action = $this->makeAction();
+        $start = CarbonImmutable::parse('2026-12-11 16:00:00', 'UTC');
+        $strategies = collect();
+        foreach (new CarbonPeriod($start, '30 minutes', 4) as $i => $period) {
+            $forecast = $this->forecastEntry($period, 30.0, 0.0, 0.0);
+            $strategy = $this->buildStrategyObject($i, $period, $forecast);
+            $strategy->consumption_manual = 0.1;
+            $strategy->import_value_inc_vat = 30.0;
+            $strategies->add($strategy);
+        }
+        $action->baseStrategy = $strategies;
+        (new ReflectionProperty(GenerateStrategyAction::class, 'startBatteryAverageCost'))->setValue($action, 20.0);
+
+        (new ReflectionMethod($action, 'calculateBaselineCosts'))->invoke($action);
+
+        $this->assertTrue($action->baselineValid);
+        $this->assertEqualsWithDelta(0.0, $action->baselineCost, 1e-9, 'No grid energy is bought');
+        $this->assertEqualsWithDelta(
+            0.4 * 20.0,
+            $action->baselineComparisonCost,
+            1e-9,
+            'Battery energy is costed at the carried average'
+        );
+    }
 }

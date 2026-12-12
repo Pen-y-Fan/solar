@@ -8,7 +8,7 @@ use PHPUnit\Framework\TestCase;
 
 class OutgoingOctopusTest extends TestCase
 {
-    public function testItReturns12POnOrAfter1StMarch2026(): void
+    public function testItReturnsTwelvePenceOnOrAfterMarchFirst2026(): void
     {
         $date = Carbon::createFromFormat('Y-m-d', '2026-03-01', 'UTC');
         $this->assertEquals(12.0, OutgoingOctopus::getRate($date));
@@ -17,7 +17,7 @@ class OutgoingOctopusTest extends TestCase
         $this->assertEquals(12.0, OutgoingOctopus::getRate($date));
     }
 
-    public function testItReturns15PBetween8ThJuly2025And1StMarch2026(): void
+    public function testItReturnsFifteenPenceBetweenJulyEighth2025AndMarchFirst2026(): void
     {
         $date = Carbon::createFromFormat('Y-m-d', '2025-07-08', 'UTC');
         $this->assertEquals(15.0, OutgoingOctopus::getRate($date));
@@ -26,15 +26,35 @@ class OutgoingOctopusTest extends TestCase
         $this->assertEquals(15.0, OutgoingOctopus::getRate($date));
     }
 
-    public function testItReturnsModelValueBefore8ThJuly2025(): void
+    public function testItReturnsModelValueBeforeJulyEighth2025(): void
     {
         $date = Carbon::createFromFormat('Y-m-d', '2025-07-07', 'UTC');
         $this->assertEquals(5.5, OutgoingOctopus::getRate($date, 5.5));
     }
 
-    public function testItReturns0IfNoModelValueBefore8ThJuly2025(): void
+    public function testItPrefersAnAccountDerivedRateOverTheHistoricalFallback(): void
+    {
+        $date = Carbon::createFromFormat('Y-m-d', '2026-03-08', 'UTC');
+
+        $this->assertSame(8.25, OutgoingOctopus::getRate($date, 8.25));
+    }
+
+    public function testItReturnsZeroIfNoModelValueBeforeJulyEighth2025(): void
     {
         $date = Carbon::createFromFormat('Y-m-d', '2025-07-07', 'UTC');
         $this->assertEquals(0.0, OutgoingOctopus::getRate($date));
+        $this->assertNull(OutgoingOctopus::historicalRate($date));
+    }
+
+    public function testHistoricalFallbackEndsWhenTheTariffChangedOnNovemberNinth2026(): void
+    {
+        $lastOutgoingSlot = Carbon::parse('2026-11-08 23:30:00', 'UTC');
+        $this->assertSame(12.0, OutgoingOctopus::historicalRate($lastOutgoingSlot));
+        $this->assertSame(12.0, OutgoingOctopus::getRate($lastOutgoingSlot));
+
+        $firstFluxSlot = Carbon::parse('2026-11-09 00:00:00', 'UTC');
+        $this->assertNull(OutgoingOctopus::historicalRate($firstFluxSlot));
+        $this->assertSame(0.0, OutgoingOctopus::getRate($firstFluxSlot));
+        $this->assertSame(30.26, OutgoingOctopus::getRate($firstFluxSlot, 30.26));
     }
 }

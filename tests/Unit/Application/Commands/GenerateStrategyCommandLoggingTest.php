@@ -6,6 +6,7 @@ namespace Tests\Unit\Application\Commands;
 
 use App\Application\Commands\Strategy\GenerateStrategyCommand;
 use App\Application\Commands\Strategy\GenerateStrategyCommandHandler;
+use App\Domain\Energy\Actions\RefreshOctopusTariffs;
 use App\Domain\Strategy\Actions\GenerateStrategyAction;
 use App\Support\Actions\ActionResult;
 use Illuminate\Support\Facades\Log;
@@ -22,7 +23,7 @@ final class GenerateStrategyCommandLoggingTest extends TestCase
         $action = m::mock(GenerateStrategyAction::class);
         $action->shouldReceive('execute')->once()->andReturn(ActionResult::success(null, 'ok'));
 
-        $handler = new GenerateStrategyCommandHandler($action);
+        $handler = new GenerateStrategyCommandHandler($action, new RefreshOctopusTariffs());
         $result = $handler->handle(new GenerateStrategyCommand(period: 'today'));
 
         $this->assertTrue($result->isSuccess());

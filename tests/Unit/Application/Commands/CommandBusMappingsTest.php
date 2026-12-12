@@ -11,16 +11,18 @@ use App\Application\Commands\Energy\ExportAgileRatesCommand;
 use App\Application\Commands\Energy\ExportAgileRatesCommandHandler;
 use App\Application\Commands\Energy\ImportAgileRatesCommand;
 use App\Application\Commands\Energy\ImportAgileRatesCommandHandler;
+use App\Application\Commands\Energy\RefreshOctopusTariffsCommand;
+use App\Application\Commands\Energy\RefreshOctopusTariffsCommandHandler;
 use App\Application\Commands\Energy\SyncOctopusAccountCommand;
 use App\Application\Commands\Energy\SyncOctopusAccountCommandHandler;
-use App\Application\Commands\Strategy\GenerateStrategyCommand;
-use App\Application\Commands\Strategy\GenerateStrategyCommandHandler;
 use App\Application\Commands\Forecasting\RefreshForecastsCommand;
 use App\Application\Commands\Forecasting\RefreshForecastsCommandHandler;
-use App\Application\Commands\Forecasting\RequestSolcastForecast;
-use App\Application\Commands\Forecasting\RequestSolcastForecastHandler;
 use App\Application\Commands\Forecasting\RequestSolcastActual;
 use App\Application\Commands\Forecasting\RequestSolcastActualHandler;
+use App\Application\Commands\Forecasting\RequestSolcastForecast;
+use App\Application\Commands\Forecasting\RequestSolcastForecastHandler;
+use App\Application\Commands\Strategy\GenerateStrategyCommand;
+use App\Application\Commands\Strategy\GenerateStrategyCommandHandler;
 use App\Application\Commands\Strategy\RecalculateStrategyCostsCommand;
 use App\Application\Commands\Strategy\RecalculateStrategyCostsCommandHandler;
 use App\Support\Actions\ActionResult;
@@ -32,7 +34,8 @@ final class CommandBusMappingsTest extends TestCase
     {
         // Bind lightweight fake handler instances for each handler class the AppServiceProvider registers.
         // This ensures dispatch works without invoking heavy domain logic, while verifying the mapping wiring.
-        $fakeHandler = new class implements CommandHandler {
+        $fakeHandler = new class implements CommandHandler
+        {
             public function handle(Command $command): ActionResult
             {
                 return ActionResult::success();
@@ -44,6 +47,7 @@ final class CommandBusMappingsTest extends TestCase
         $this->app->instance(ImportAgileRatesCommandHandler::class, $fakeHandler);
         $this->app->instance(ExportAgileRatesCommandHandler::class, $fakeHandler);
         $this->app->instance(SyncOctopusAccountCommandHandler::class, $fakeHandler);
+        $this->app->instance(RefreshOctopusTariffsCommandHandler::class, $fakeHandler);
         $this->app->instance(RefreshForecastsCommandHandler::class, $fakeHandler);
         $this->app->instance(RecalculateStrategyCostsCommandHandler::class, $fakeHandler);
         $this->app->instance(RequestSolcastForecastHandler::class, $fakeHandler);
@@ -58,15 +62,17 @@ final class CommandBusMappingsTest extends TestCase
         $result2 = $bus->dispatch(new ImportAgileRatesCommand());
         $result3 = $bus->dispatch(new ExportAgileRatesCommand());
         $result4 = $bus->dispatch(new SyncOctopusAccountCommand());
-        $result5 = $bus->dispatch(new RefreshForecastsCommand());
-        $result6 = $bus->dispatch(new RecalculateStrategyCostsCommand());
-        $result7 = $bus->dispatch(new RequestSolcastForecast());
-        $result8 = $bus->dispatch(new RequestSolcastActual());
+        $result5 = $bus->dispatch(new RefreshOctopusTariffsCommand());
+        $result6 = $bus->dispatch(new RefreshForecastsCommand());
+        $result7 = $bus->dispatch(new RecalculateStrategyCostsCommand());
+        $result8 = $bus->dispatch(new RequestSolcastForecast());
+        $result9 = $bus->dispatch(new RequestSolcastActual());
 
         $this->assertInstanceOf(ActionResult::class, $result1);
         $this->assertInstanceOf(ActionResult::class, $result2);
         $this->assertInstanceOf(ActionResult::class, $result3);
         $this->assertInstanceOf(ActionResult::class, $result4);
+        $this->assertInstanceOf(ActionResult::class, $result5);
 
         $this->assertTrue($result1->isSuccess());
         $this->assertTrue($result2->isSuccess());
@@ -76,5 +82,6 @@ final class CommandBusMappingsTest extends TestCase
         $this->assertTrue($result6->isSuccess());
         $this->assertTrue($result7->isSuccess());
         $this->assertTrue($result8->isSuccess());
+        $this->assertTrue($result9->isSuccess());
     }
 }

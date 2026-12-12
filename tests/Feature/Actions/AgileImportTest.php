@@ -14,16 +14,42 @@ class AgileImportTest extends TestCase
 {
     use DatabaseMigrations;
 
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+
+        parent::tearDown();
+    }
+
     public function testAgileImportRunSuccess(): void
     {
         // Arrange
-        $start = Carbon::parse('2024-06-15 00:00:00')->timezone('UTC');
-        $end = Carbon::parse('2024-06-15 00:30:00')->timezone('UTC');
+        $start = Carbon::parse('2024-06-15 00:00:00', 'UTC');
+        $end = Carbon::parse('2024-06-15 00:30:00', 'UTC');
         $valueExcVat = 18.04;
         $valueIncVat = 18.94;
+        Carbon::setTestNow($start);
+        config([
+            'octopus.api_base_url' => 'https://api.oegb-kraken.energy',
+            'octopus.api_key' => 'test-api-key',
+            'octopus.account' => 'TEST-ACCOUNT',
+            'octopus.import_mpan' => '1111111111111',
+        ]);
 
         Http::fake([
-            'https://api.octopus.energy/*' => Http::response([
+            '*v1/accounts/TEST-ACCOUNT/' => Http::response([
+                'properties' => [[
+                    'electricity_meter_points' => [[
+                        'mpan' => '1111111111111',
+                        'agreements' => [[
+                            'tariff_code' => 'E-1R-AGILE-IMPORT-A',
+                            'valid_from' => '2024-06-01T00:00:00Z',
+                            'valid_to' => null,
+                        ]],
+                    ]],
+                ]],
+            ]),
+            '*E-1R-AGILE-IMPORT-A/standard-unit-rates/*' => Http::response([
                 'results' => [
                     [
                         'value_exc_vat' => $valueExcVat,

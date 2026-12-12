@@ -9,6 +9,7 @@ use App\Application\Commands\Energy\ImportAgileRatesCommand;
 use App\Domain\Energy\Models\AgileImport;
 use App\Support\Actions\ActionResult;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -19,9 +20,25 @@ class AgileImportActionTest extends TestCase
     public function testExecutePersistsRatesWithUtcIntervalAndPrecision(): void
     {
         $now = now()->startOfHour();
+        Config::set('octopus.api_base_url', 'https://api.oegb-kraken.energy');
+        Config::set('octopus.api_key', 'test-api-key');
+        Config::set('octopus.account', 'TEST-ACCOUNT');
+        Config::set('octopus.import_mpan', '1111111111111');
 
         Http::fake([
-            'https://api.octopus.energy/*standard-unit-rates/*' => Http::response([
+            '*v1/accounts/TEST-ACCOUNT/' => Http::response([
+                'properties' => [[
+                    'electricity_meter_points' => [[
+                        'mpan' => '1111111111111',
+                        'agreements' => [[
+                            'tariff_code' => 'E-1R-AGILE-IMPORT-A',
+                            'valid_from' => $now->copy()->subYear()->toIso8601String(),
+                            'valid_to' => null,
+                        ]],
+                    ]],
+                ]],
+            ]),
+            '*E-1R-AGILE-IMPORT-A/standard-unit-rates/*' => Http::response([
                 'results' => [
                     [
                         'value_exc_vat' => 10.1234,

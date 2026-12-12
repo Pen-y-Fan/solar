@@ -12,6 +12,8 @@ use App\Application\Commands\Energy\ImportAgileRatesCommand;
 use App\Application\Commands\Energy\ImportAgileRatesCommandHandler;
 use App\Application\Commands\Energy\ImportOctopusUsageCommand;
 use App\Application\Commands\Energy\ImportOctopusUsageCommandHandler;
+use App\Application\Commands\Energy\RefreshOctopusTariffsCommand;
+use App\Application\Commands\Energy\RefreshOctopusTariffsCommandHandler;
 use App\Application\Commands\Energy\SyncOctopusAccountCommand;
 use App\Application\Commands\Energy\SyncOctopusAccountCommandHandler;
 use App\Application\Commands\Forecasting\RefreshForecastsCommand;
@@ -30,8 +32,6 @@ use App\Application\Commands\Strategy\GetInverterDayDataCommand;
 use App\Application\Commands\Strategy\GetInverterDayDataHandler;
 use App\Application\Commands\Strategy\RecalculateStrategyCostsCommand;
 use App\Application\Commands\Strategy\RecalculateStrategyCostsCommandHandler;
-use App\Events\AgileRatesUpdated;
-use App\Listeners\TriggerStrategyGeneration;
 use App\Domain\Forecasting\Events\SolcastAllowanceReset;
 use App\Domain\Forecasting\Events\SolcastRateLimited;
 use App\Domain\Forecasting\Events\SolcastRequestAttempted;
@@ -40,6 +40,8 @@ use App\Domain\Forecasting\Events\SolcastRequestSucceeded;
 use App\Domain\Forecasting\Models\SolcastAllowanceLog;
 use App\Domain\Forecasting\Services\Contracts\SolcastAllowanceContract;
 use App\Domain\Forecasting\Services\SolcastAllowanceService;
+use App\Events\AgileRatesUpdated;
+use App\Listeners\TriggerStrategyGeneration;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -65,6 +67,7 @@ class AppServiceProvider extends ServiceProvider
             $bus->register(ImportOctopusUsageCommand::class, ImportOctopusUsageCommandHandler::class);
             $bus->register(ExportOctopusUsageCommand::class, ExportOctopusUsageCommandHandler::class);
             $bus->register(SyncOctopusAccountCommand::class, SyncOctopusAccountCommandHandler::class);
+            $bus->register(RefreshOctopusTariffsCommand::class, RefreshOctopusTariffsCommandHandler::class);
             $bus->register(CalculateBatteryCommand::class, CalculateBatteryCommandHandler::class);
             $bus->register(CopyConsumptionWeekAgoCommand::class, CopyConsumptionWeekAgoCommandHandler::class);
             $bus->register(RefreshForecastsCommand::class, RefreshForecastsCommandHandler::class);
@@ -74,6 +77,7 @@ class AppServiceProvider extends ServiceProvider
             $bus->register(RequestSolcastActual::class, RequestSolcastActualHandler::class);
             // Solis commands
             $bus->register(GetInverterDayDataCommand::class, GetInverterDayDataHandler::class);
+
             return $bus;
         });
     }
@@ -88,7 +92,7 @@ class AppServiceProvider extends ServiceProvider
             try {
                 Log::info('solcast.attempted', [
                     'endpoint' => $e->endpoint->value,
-                    'at' => (string)$e->at,
+                    'at' => (string) $e->at,
                 ]);
                 if (config('solcast.allowance.log_to_db', false)) {
                     SolcastAllowanceLog::create([
@@ -106,7 +110,7 @@ class AppServiceProvider extends ServiceProvider
             try {
                 Log::info('solcast.succeeded', [
                     'endpoint' => $e->endpoint->value,
-                    'at' => (string)$e->at,
+                    'at' => (string) $e->at,
                 ]);
                 if (config('solcast.allowance.log_to_db', false)) {
                     SolcastAllowanceLog::create([
@@ -126,7 +130,7 @@ class AppServiceProvider extends ServiceProvider
                     'endpoint' => $e->endpoint->value,
                     'reason' => $e->reason,
                     'nextEligibleAt' => $e->nextEligibleAt?->toIso8601String(),
-                    'at' => (string)$e->at,
+                    'at' => (string) $e->at,
                 ]);
                 if (config('solcast.allowance.log_to_db', false)) {
                     SolcastAllowanceLog::create([
@@ -148,7 +152,7 @@ class AppServiceProvider extends ServiceProvider
                     'endpoint' => $e->endpoint->value,
                     'status' => $e->status,
                     'backoffUntil' => $e->backoffUntil->toIso8601String(),
-                    'at' => (string)$e->at,
+                    'at' => (string) $e->at,
                 ]);
                 if (config('solcast.allowance.log_to_db', false)) {
                     SolcastAllowanceLog::create([

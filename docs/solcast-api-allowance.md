@@ -34,9 +34,10 @@ This document describes the design and implementation of a budget controller for
   `SOLCAST_RESET_TZ=UTC` and compute reset windows accordingly.
 - Storage: Use the database as the single source of truth for counters, timestamps, and backoff. We will not use Redis
   in this phase.
-- Triggering: All triggers should be handled by the same command handler and policy. Filament widgets are the primary
-  triggers and should dispatch commands instead of calling domain actions directly. The console command will support a
-  `--force` flag to override the min-interval policy (but never the daily cap or backoff).
+- Triggering: All triggers are handled by the same command handlers and policy. The Laravel scheduler is the only
+  automatic trigger (see [Scheduling and operations](#scheduling-and-operations)); the Filament charts
+  (`SolcastForecastChart`, `SolcastActualChart`) only read stored data and never call Solcast. The console command
+  supports a `--force` flag to override the min-interval policy (but never the daily cap or backoff).
 
 ## Policy details (precedence and flow)
 
@@ -96,6 +97,117 @@ Add environment variables (with sane defaults):
 - `SOLCAST_ACTUAL_MIN_INTERVAL=PT8H`
 - `SOLCAST_429_BACKOFF=PT8H`
 - `SOLCAST_RESET_TZ=UTC`
+
+## Scheduling and operations
+
+Solcast data is fetched by the console command `app:forecast`, which dispatches `RequestSolcastActual` and
+`RequestSolcastForecast` through the command bus. Every request goes through `SolcastAllowanceService`, so the daily
+cap, the per-endpoint minimum intervals and the 429 backoff always apply.
+
+### Schedule
+
+The schedule is defined in `routes/console.php`. All times are UTC, matching the Solcast allowance reset at midnight
+UTC.
+
+| Run (UTC) | Calls | Allowance used after the run |
+|:----------|:------------------|:-----------------------------|
+| 00:00     | actual + forecast | 2 of 6                       |
+| 08:02     | actual + forecast | 4 of 6                       |
+| 16:04     | actual + forecast | 6 of 6                       |
+
+- The runs are eight hours apart. Each run is two minutes later than the previous one because the scheduler can fire
+  at any second of a minute: with runs exactly eight hours apart, the actual endpoint (minimum interval `PT8H`) would
+  be skipped whenever a run fired a few seconds earlier in its minute than the previous run.
+- The scheduled runs do not use `--force`.
+- Each entry uses `withoutOverlapping()`, so a run never starts while the same entry is still running.
+- The three runs use the whole default allowance of six calls. A manual `app:forecast` that reaches Solcast therefore
+  causes a later scheduled call on the same UTC day to be skipped with `daily cap reached`.
+- To add another scheduled command (for example a daily Solis fetch), add a `Schedule::command(...)` entry to
+  `routes/console.php`; no container change is needed.
+
+Other scheduled commands: `app:backup-database` (daily) and `app:refresh-octopus-tariffs` (daily at 16:30
+Europe/London).
+
+### How the scheduler runs in production
+
+The production image (`docker/production`) runs Supervisor inside the `app` container. Its `scheduler` program calls
+`php artisan schedule:run` about once a minute, so no host cron job is required. Application logs go to the container
+output (`LOG_CHANNEL=stderr`).
+
+All commands below are run on the Docker host from the project directory.
+
+### Run a command manually
+
+```shell
+# Fetch Solcast now (respects the daily cap, minimum intervals and backoff)
+docker compose -f docker-compose.prod.yml exec app php artisan app:forecast
+
+# Bypass only the per-endpoint minimum interval (the daily cap and backoff still apply)
+docker compose -f docker-compose.prod.yml exec app php artisan app:forecast --force
+
+# Refresh the Octopus tariff rates, optionally backfilling from a London date
+docker compose -f docker-compose.prod.yml exec app php artisan app:refresh-octopus-tariffs
+docker compose -f docker-compose.prod.yml exec app php artisan app:refresh-octopus-tariffs --from=2026-11-09
+```
+
+`app:forecast` exit codes: `0` fetched, `2` skipped by the allowance policy, `3` Solcast or network failure,
+`4` configuration error (missing API key or resource id).
+
+### Monitor
+
+```shell
+# List the scheduled commands with their next due time
+docker compose -f docker-compose.prod.yml exec app php artisan schedule:list
+
+# Container state and health
+docker compose -f docker-compose.prod.yml ps
+
+# Follow the application log (scheduler output, Solcast requests, skips and failures)
+docker compose -f docker-compose.prod.yml logs -f app
+
+# Only the Solcast lines of the last day
+docker compose -f docker-compose.prod.yml logs --since 24h app | grep -i solcast
+```
+
+The Forecast page shows the allowance status (`SolcastAllowanceStatusWidget`) and the allowance log
+(`SolcastAllowanceLogsWidget`). The headings of the Solcast charts show when the stored data was last updated; a time
+more than about eight hours old means a scheduled run was skipped or failed.
+
+### Recover
+
+1. Check the log for the reason. `skipped` lines (`under minimum interval`, `daily cap reached`, `backoff active`) are
+   the policy working as designed and need no action; the next scheduled run continues normally.
+2. If no scheduler output appears at all, restart the container. This restarts Supervisor and with it the scheduler,
+   the queue worker, PHP-FPM and nginx:
+
+   ```shell
+   docker compose -f docker-compose.prod.yml restart app
+   ```
+
+3. If a scheduled command is never started and the log has no error, a stale `withoutOverlapping()` lock may be left
+   from a run that was killed (locks expire on their own after 24 hours). Clear the locks, then run the command once
+   manually:
+
+   ```shell
+   docker compose -f docker-compose.prod.yml exec app php artisan schedule:clear-cache
+   docker compose -f docker-compose.prod.yml exec app php artisan app:forecast
+   ```
+
+4. After a code or configuration change, rebuild and restart:
+
+   ```shell
+   docker compose -f docker-compose.prod.yml up -d --build
+   ```
+
+The container also recovers on its own: Supervisor restarts the scheduler loop if it exits, the health-check watchdog
+restarts the container when the app stops responding, and Docker's `restart: unless-stopped` policy brings it back
+after a crash or reboot.
+
+### Restart from the web app
+
+There is no restart action in the web app. The `app` container has no access to the Docker socket and Supervisor
+exposes no control interface, so the app cannot restart the scheduler or the container; adding either would give the
+web app shell-level or Docker-level control. Restart from the Docker host with the command above.
 
 ## Concurrency
 
@@ -365,7 +477,9 @@ Use these as implementation acceptance tests and DOD (Definition of Done).
 
 10) Scheduling
 
-- Continue to run via a trigger on the Widgets. Do not schedule a cron job.
+- `app:forecast` runs from the Laravel scheduler three times a day (00:00, 08:02 and 16:04 UTC), see
+  [Scheduling and operations](#scheduling-and-operations).
+- Rendering `SolcastForecastChart` or `SolcastActualChart` never triggers a Solcast request.
 
 ---
 

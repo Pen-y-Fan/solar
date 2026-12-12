@@ -8,7 +8,7 @@ class CalculateBatteryPercentage
 {
     private const BATTERY_MIN = 0.4;
 
-    private const BATTERY_MAX = 4.0;
+    public const BATTERY_MAX = 4.0;
 
     private const BATTERY_MAX_CHARGE_PER_HALF_HOUR = 1.0;
 
@@ -32,6 +32,8 @@ class CalculateBatteryPercentage
         $import = 0;
         $export = 0;
         $charge = 0;
+        $pvCharge = 0.0;
+        $discharge = 0.0;
 
         if ($this->charging) {
             // We are charging, so no battery will be used for consumption.
@@ -52,6 +54,7 @@ class CalculateBatteryPercentage
             } else {
                 $charge = $requiredBatteryCharge;
             }
+            $pvCharge = $requiredBatteryCharge - $charge;
             // if we still have excess PV after consumption and charging, it can export
             if ($excessPv > 0) {
                 $export = $excessPv;
@@ -59,6 +62,7 @@ class CalculateBatteryPercentage
         } else {
             // We are not charging so use the battery, then sort out the import or export, in reality we will use excess
             // PV, then battery, if available, import the difference, or export the excess.
+            $batteryBefore = $battery;
             $battery += $powerDifference;
 
             if ($battery < self::BATTERY_MIN) {
@@ -70,6 +74,9 @@ class CalculateBatteryPercentage
                 $export = $battery - self::BATTERY_MAX;
                 $battery = self::BATTERY_MAX;
             }
+
+            $pvCharge = max(0.0, $battery - $batteryBefore);
+            $discharge = max(0.0, $batteryBefore - $battery);
         }
 
         $this->batteryPercentage = $this->convertFromKhhToBatteryPercentage($battery);
@@ -78,8 +85,15 @@ class CalculateBatteryPercentage
             $this->batteryPercentage,
             $charge,
             $import,
-            $export
+            $export,
+            $pvCharge,
+            $discharge,
         );
+    }
+
+    public static function percentageToKwh(int $batteryPercentage): float
+    {
+        return $batteryPercentage * self::BATTERY_MAX / 100;
     }
 
     private function calculateFromBatteryPercentageTokWh(): float

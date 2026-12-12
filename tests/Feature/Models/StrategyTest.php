@@ -106,6 +106,17 @@ class StrategyTest extends TestCase
         $this->assertTrue($strategy->strategy_manual);
     }
 
+    public function testAStrategyPersistsTheClosingBatteryAverageCost(): void
+    {
+        $strategy = Strategy::factory()->create(['period' => now()->startOfHour()]);
+
+        $this->assertNull($strategy->fresh()->battery_average_cost);
+
+        $strategy->update(['battery_average_cost' => 19.368]);
+
+        $this->assertEqualsWithDelta(19.368, $strategy->fresh()->battery_average_cost, 0.0001);
+    }
+
     public function testAStrategyCanHaveOneRelatedAgileImport()
     {
         $strategy = Strategy::factory()->create();

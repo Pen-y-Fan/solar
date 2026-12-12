@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property float|null $import_amount
  * @property float|null $export_amount
  * @property int|null $battery_percentage_manual
+ * @property float|null $battery_average_cost
  * @property bool|null $strategy_manual
  * @property bool $strategy1
  * @property bool $strategy2
@@ -104,6 +105,7 @@ class Strategy extends Model
         'import_amount',
         'export_amount',
         'battery_percentage_manual',
+        'battery_average_cost',
         'strategy_manual',
         'strategy1',
         'strategy2',
@@ -119,6 +121,7 @@ class Strategy extends Model
 
     protected $casts = [
         'period' => 'immutable_datetime',
+        'battery_average_cost' => 'float',
     ];
 
     public function importCost(): HasOne

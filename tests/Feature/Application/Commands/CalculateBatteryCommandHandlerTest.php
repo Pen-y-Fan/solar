@@ -204,4 +204,66 @@ final class CalculateBatteryCommandHandlerTest extends TestCase
         $this->assertSame(75, $strat1->battery_percentage1); // 100% -1kWh =75%
         $this->assertSame(50, $strat2->battery_percentage1); // 75% -1kWh =50%
     }
+
+    public function testPersistsTheBatteryAverageCostCarriedFromThePreviousCycle(): void
+    {
+        $date = '2026-01-09';
+        [$start, $end] = DateUtils::calculateDateRange1600to1600($date);
+
+        Strategy::factory()->create([
+            'period' => $start->copy()->subMinutes(30),
+            'battery_percentage_manual' => 50,
+            'battery_average_cost' => 20.0,
+        ]);
+        $charge = Strategy::factory()->create([
+            'period' => $start,
+            'consumption_manual' => 0.0,
+            'strategy_manual' => true,
+            'import_value_inc_vat' => 30.0,
+        ]);
+        $discharge = Strategy::factory()->create([
+            'period' => $start->copy()->addMinutes(30),
+            'consumption_manual' => 1.0,
+            'strategy_manual' => false,
+            'import_value_inc_vat' => 30.0,
+        ]);
+        $nextCycle = Strategy::factory()->create([
+            'period' => $end,
+            'battery_percentage_manual' => null,
+            'strategy_manual' => false,
+        ]);
+
+        $handler = new CalculateBatteryCommandHandler(new CalculateBatteryPercentage());
+        $result = $handler->handle(new CalculateBatteryCommand(date: $date));
+
+        $this->assertTrue($result->isSuccess());
+        $this->assertSame('Calculated battery for 2 strategy rows', $result->getMessage());
+
+        $expectedAverage = (2.0 * 20.0 + 1.0 * 30.0 * 1.2) / 3.0;
+        $this->assertEqualsWithDelta($expectedAverage, $charge->fresh()->battery_average_cost, 1e-4);
+        $this->assertEqualsWithDelta($expectedAverage, $discharge->fresh()->battery_average_cost, 1e-4);
+        $this->assertSame(50, $discharge->fresh()->battery_percentage_manual);
+        $this->assertNull($nextCycle->fresh()->battery_percentage_manual, 'The next cycle is not part of the range');
+        $this->assertNull($nextCycle->fresh()->battery_average_cost);
+    }
+
+    public function testLeavesTheBatteryAverageCostEmptyWhenItCannotBeValued(): void
+    {
+        $date = '2026-01-09';
+        [$start] = DateUtils::calculateDateRange1600to1600($date);
+
+        $strategy = Strategy::factory()->create([
+            'period' => $start,
+            'consumption_manual' => 1.0,
+            'strategy_manual' => false,
+            'import_value_inc_vat' => null,
+        ]);
+
+        $handler = new CalculateBatteryCommandHandler(new CalculateBatteryPercentage());
+        $result = $handler->handle(new CalculateBatteryCommand(date: $date));
+
+        $this->assertTrue($result->isSuccess());
+        $this->assertSame(75, $strategy->fresh()->battery_percentage_manual);
+        $this->assertNull($strategy->fresh()->battery_average_cost);
+    }
 }
