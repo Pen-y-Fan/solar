@@ -21,7 +21,6 @@ final class GenerateStrategyCommandEmitsEventTest extends TestCase
 
         /** @var m\MockInterface&GenerateStrategyAction $action */
         $action = m::mock(GenerateStrategyAction::class);
-        // @phpstan-ignore-next-line
         $action->shouldReceive('execute')->once()->andReturn(ActionResult::success(null, 'ok'));
 
         $handler = new GenerateStrategyCommandHandler($action);

@@ -29,7 +29,6 @@ final class GenerateStrategyCommandHandlerTest extends TestCase
     {
         /** @var m\MockInterface&GenerateStrategyAction $action */
         $action = m::mock(GenerateStrategyAction::class);
-        // @phpstan-ignore-next-line Mockery dynamic expectation count method
         $action->shouldReceive('execute')->once()->andReturn(ActionResult::success(null, 'Strategy generated'));
 
         $handler = new GenerateStrategyCommandHandler($action);

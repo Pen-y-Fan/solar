@@ -72,7 +72,7 @@ services:
   # fails for others, with the app itself healthy — check for stray
   # connectors BEFORE suspecting DNS, ISPs, or Cloudflare's routing:
   #   docker run --rm --user "$(id -u):$(id -g)" -e HOME=/config \
-  #     -v ./.cloudflared:/config/.cloudflared cloudflare/cloudflared:2026.8.2 \
+  #     -v ./.cloudflared:/config/.cloudflared cloudflare/cloudflared:2026.12.0 \
   #     tunnel info solar
   # There must be exactly ONE connector listed. A second one means another
   # cloudflared is serving this same tunnel; Cloudflare load-balances across
@@ -84,7 +84,7 @@ services:
   # every request routed to it with "lookup app on 1.1.1.1:53: no such host".
   # Fix is just `docker rm -f <container>`; the edge deregisters within ~20s.
   cloudflared:
-    image: cloudflare/cloudflared:2026.8.2
+    image: cloudflare/cloudflared:2026.12.0
     restart: unless-stopped
     user: '${WWWUSER:-1000}:${WWWGROUP:-1000}'
     command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run

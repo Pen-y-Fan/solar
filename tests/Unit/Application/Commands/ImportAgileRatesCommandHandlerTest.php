@@ -40,7 +40,6 @@ final class ImportAgileRatesCommandHandlerTest extends TestCase
 
         /** @var m\MockInterface&AgileImportAction $action */
         $action = m::mock(AgileImportAction::class);
-        // @phpstan-ignore-next-line
         $action->shouldReceive('execute')->once()->andReturn(ActionResult::failure('boom'));
 
         $handler = new ImportAgileRatesCommandHandler($action);

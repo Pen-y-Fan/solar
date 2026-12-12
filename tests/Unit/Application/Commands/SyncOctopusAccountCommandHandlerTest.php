@@ -17,7 +17,6 @@ final class SyncOctopusAccountCommandHandlerTest extends TestCase
     {
         /** @var m\MockInterface&AccountAction $action */
         $action = m::mock(AccountAction::class);
-        // @phpstan-ignore-next-line
         $action->shouldReceive('execute')->once()->andReturn(ActionResult::success(null, 'Octopus account fetched'));
 
         $handler = new SyncOctopusAccountCommandHandler($action);
@@ -31,7 +30,6 @@ final class SyncOctopusAccountCommandHandlerTest extends TestCase
     {
         /** @var m\MockInterface&AccountAction $action */
         $action = m::mock(AccountAction::class);
-        // @phpstan-ignore-next-line
         $action->shouldReceive('execute')->once()->andReturn(ActionResult::failure('boom'));
 
         $handler = new SyncOctopusAccountCommandHandler($action);

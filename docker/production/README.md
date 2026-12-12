@@ -32,7 +32,7 @@ docker run --rm --entrypoint php solar-app:prod artisan key:generate --show
 ```
 
 Paste the `base64:...` output into `APP_KEY=` in `.env`. Also fill in:
-- `APP_URL` — the public hostname you'll use (e.g. `https://solar.zilchy.link`)
+- `APP_URL` — the public hostname you'll use (e.g. `https://solar.example.com`)
 - `CLOUDFLARE_TUNNEL_TOKEN` — see step 2
 - Your Solcast / Octopus / Solis API credentials
 
@@ -46,7 +46,7 @@ Paste the `base64:...` output into `APP_KEY=` in `.env`. Also fill in:
    You do NOT need to run the install command it suggests — the `cloudflared`
    container in `docker-compose.prod.yml` does that.
 3. In the same tunnel's **Public Hostname** tab, add a hostname (e.g.
-   `solar.zilchy.link`) pointing at:
+   `solar.example.com`) pointing at:
    - Type: `HTTP`
    - URL: `app:8080`
 
@@ -82,7 +82,7 @@ your real data is never touched without you asking for it.
 
 ```bash
 docker compose -f docker-compose.prod.yml logs -f cloudflared   # look for "Registered tunnel connection"
-curl -I https://solar.zilchy.link/up                            # should be 200
+curl -I https://solar.example.com/up                            # should be 200
 ```
 
 Also confirm the tunnel has exactly **one** connector (see Troubleshooting below):
