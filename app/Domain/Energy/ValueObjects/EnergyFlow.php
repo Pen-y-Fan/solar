@@ -10,10 +10,10 @@ namespace App\Domain\Energy\ValueObjects;
 class EnergyFlow
 {
     /**
-     * @param float $yield Energy generated
-     * @param float $toGrid Energy exported to the grid
-     * @param float $fromGrid Energy imported from the grid
-     * @param float $consumption Energy consumed
+     * @param  float  $yield  Energy generated
+     * @param  float  $toGrid  Energy exported to the grid
+     * @param  float  $fromGrid  Energy imported from the grid
+     * @param  float  $consumption  Energy consumed
      */
     public function __construct(
         public readonly float $yield,
@@ -38,6 +38,8 @@ class EnergyFlow
 
     /**
      * Convert to array
+     *
+     * @return array{yield: float, to_grid: float, from_grid: float, consumption: float}
      */
     public function toArray(): array
     {

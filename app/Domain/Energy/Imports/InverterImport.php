@@ -57,6 +57,16 @@ class InverterImport implements ToCollection, WithHeadingRow
         $currentPeriod = $carbonInstance->timezone('UTC')->startOfHour();
         $nextPeriod = $currentPeriod->clone()->addMinutes(30);
 
+        /**
+         * @var list<array{
+         *     period: string,
+         *     yield: float,
+         *     to_grid: float,
+         *     from_grid: float,
+         *     consumption: float,
+         *     battery_soc: int|null
+         * }> $data
+         */
         $data = [];
         foreach ($collection as $i => $row) {
             $dateTimeWithoutTZ = substr($row['Time'], 0, 19); // '23/06/2024 00:00:10'
@@ -73,7 +83,6 @@ class InverterImport implements ToCollection, WithHeadingRow
                     $lastInPeriod = $collection[$i - 2];
                 }
 
-
                 $energyFlow = new EnergyFlow(
                     yield: $lastInPeriod['Today Yield(kWh)'] - $firstInPeriod['Today Yield(kWh)'],
                     toGrid: $lastInPeriod['Total Energy to Grid(kWh)'] - $firstInPeriod['Total Energy to Grid(kWh)'],
@@ -87,11 +96,11 @@ class InverterImport implements ToCollection, WithHeadingRow
                 );
 
                 $batterySoc = isset($firstInPeriod['Battery SOC(%)'])
-                    ? new BatteryStateOfCharge(percentage: (int)$firstInPeriod['Battery SOC(%)'])
+                    ? new BatteryStateOfCharge(percentage: (int) $firstInPeriod['Battery SOC(%)'])
                     : null;
 
                 $data[] = [
-                    'period'      => $currentPeriod->toDateTimeString(),
+                    'period' => $currentPeriod->toDateTimeString(),
                     ...$energyFlow->toArray(),
                     'battery_soc' => $batterySoc?->percentage,
                 ];

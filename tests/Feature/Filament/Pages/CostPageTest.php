@@ -41,10 +41,10 @@ final class CostPageTest extends TestCase
     {
         $page = Livewire::test(Cost::class)
             ->assertSuccessful()
-            ->assertSet('month', '12-2026')
-            ->assertSeeLivewire(CostByDayChart::class);
+            ->assertSet('month', '12-2026');
 
         $html = $page->html();
+        $this->assertStringContainsString('wire:name="' . CostByDayChart::class . '"', $html);
         $expectedOrder = [
             '<option value="12-2026">',
             '<option value="11-2026">',

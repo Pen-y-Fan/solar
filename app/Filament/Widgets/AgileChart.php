@@ -42,6 +42,14 @@ class AgileChart extends ChartWidget
         }
 
         $data = $this->getDatabaseData();
+        if ($data->isEmpty()) {
+            $this->heading = 'No Agile forecast data';
+
+            return [
+                'datasets' => [],
+                'labels' => [],
+            ];
+        }
 
         $this->heading = sprintf(
             'Agile costs from %s to %s',
@@ -188,12 +196,12 @@ class AgileChart extends ChartWidget
             if (isset($data['labels']) && is_iterable($data['labels'])) {
                 $labels = is_array($data['labels']) ? $data['labels'] : iterator_to_array($data['labels']);
             }
-        } catch (\Throwable) {
+        } catch (Throwable) {
             // ignore, we'll fallback below
         }
 
         $resolvedLabel = null;
-        if (!empty($labels)) {
+        if (! empty($labels)) {
             if (in_array($currentPeriodUtcIso, $labels, true)) {
                 $resolvedLabel = $currentPeriodUtcIso;
             } else {
@@ -203,7 +211,7 @@ class AgileChart extends ChartWidget
                 foreach ($labels as $lbl) {
                     try {
                         $ts = Carbon::parse((string) $lbl, 'UTC')->getTimestamp();
-                    } catch (\Throwable) {
+                    } catch (Throwable) {
                         $ts = PHP_INT_MIN;
                     }
                     $diff = abs($ts - $targetTs);
