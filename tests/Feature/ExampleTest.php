@@ -12,7 +12,7 @@ class ExampleTest extends TestCase
      */
     public function testTheApplicationReturnsASuccessfulResponse(): void
     {
-        $response = $this->get('/welcome');
+        $response = $this->get('/up');
 
         $response->assertStatus(200);
     }

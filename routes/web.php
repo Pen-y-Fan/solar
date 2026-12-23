@@ -6,10 +6,6 @@ use App\Domain\User\Models\User;
 use App\Application\Commands\Bus\CommandBus;
 use App\Application\Commands\Strategy\GenerateStrategyCommand;
 
-Route::get('/welcome', function () {
-    return view('welcome');
-});
-
 // Local-only perf-testing routes. Gated twice on purpose: the environment
 // check below keeps them out of the route table entirely in production, and
 // each closure re-checks at request time in case route caching ever papers
@@ -48,7 +44,7 @@ if (app()->environment(['local', 'testing'])) {
 
     // Local-only endpoint to trigger Strategy Generation via CQRS (for performance tests)
     // CSRF is disabled for this route to simplify k6 POSTs in local-only perf runs.
-    Route::withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class])
+    Route::withoutMiddleware([\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class])
         ->post('/_perf/generate-strategy', function () {
             if (! app()->environment(['local', 'testing'])) {
                 abort(403);
