@@ -127,7 +127,7 @@ class AgileChart extends ChartWidget
                 '>=',
                 $start
             )
-            ->orderBy('valid_from', 'DESC')
+            ->orderBy('valid_from', 'desc')
             ->first();
 
         if (is_null($lastImport)) {
@@ -146,7 +146,7 @@ class AgileChart extends ChartWidget
                 '>=',
                 $start
             )
-            ->orderBy('valid_from', 'DESC')
+            ->orderBy('valid_from', 'desc')
             ->first();
 
         if (is_null($lastExport)) {
