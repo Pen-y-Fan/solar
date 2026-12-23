@@ -4,12 +4,19 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Filament\Widgets;
 
+use App\Application\Commands\Bus\CommandBus;
+use App\Application\Commands\Energy\ExportAgileRatesCommand;
+use App\Application\Commands\Energy\ImportAgileRatesCommand;
 use App\Application\Queries\Energy\AgileImportExportSeriesQuery;
 use App\Domain\Energy\Models\AgileExport;
 use App\Domain\Energy\Models\AgileImport;
 use App\Domain\User\Models\User;
+use App\Filament\Widgets\AgileChart;
+use App\Support\Actions\ActionResult;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Collection;
+use Mockery;
+use ReflectionProperty;
 use Tests\TestCase;
 use Tests\Unit\Filament\Widgets\AgileChartTestWidget;
 use Tests\Unit\Filament\Widgets\FakeAgileImportExportSeriesQuery;
@@ -17,6 +24,76 @@ use Tests\Unit\Filament\Widgets\FakeAgileImportExportSeriesQuery;
 final class AgileChartTest extends TestCase
 {
     use DatabaseMigrations;
+
+    public function testAgileChartReturnsAnEmptySeriesWhenTheDatabaseHasNoAgileData(): void
+    {
+        $commandBus = Mockery::mock(CommandBus::class);
+        $commandBus->shouldReceive('dispatch')
+            ->once()
+            ->with(Mockery::type(ImportAgileRatesCommand::class))
+            ->andReturn(ActionResult::failure('Import refresh failed'));
+        $commandBus->shouldReceive('dispatch')
+            ->once()
+            ->with(Mockery::type(ExportAgileRatesCommand::class))
+            ->andReturn(ActionResult::failure('Export refresh failed'));
+        $this->app->instance(CommandBus::class, $commandBus);
+        $this->app->instance(
+            AgileImportExportSeriesQuery::class,
+            new FakeAgileImportExportSeriesQuery(new Collection()),
+        );
+
+        $widget = app(AgileChartTestWidget::class);
+        $data = $widget->callGetData();
+
+        $this->assertSame([], $data['datasets']);
+        $this->assertSame([], $data['labels']);
+        $heading = (new ReflectionProperty(AgileChart::class, 'heading'))->getValue($widget);
+        $this->assertSame('Agile forecast', $heading);
+        $this->assertSame(0.0, $widget->minValue);
+    }
+
+    public function testAgileChartResetsHeadingAndAxisMinimumWhenTheSeriesBecomesEmpty(): void
+    {
+        $ts = now()->addHours(8)->startOfHour();
+        AgileImport::query()->create([
+            'valid_from' => $ts,
+            'valid_to' => $ts->clone()->addMinutes(30),
+            'value_inc_vat' => 1.23,
+        ]);
+        AgileExport::query()->create([
+            'valid_from' => $ts,
+            'valid_to' => $ts->clone()->addMinutes(30),
+            'value_inc_vat' => 0.99,
+        ]);
+
+        $series = new Collection([
+            [
+                'valid_from' => '2025-01-01 00:00:00',
+                'import_value_inc_vat' => -1.2,
+                'export_value_inc_vat' => 0.5,
+            ],
+        ]);
+        $this->app->instance(AgileImportExportSeriesQuery::class, new FakeAgileImportExportSeriesQuery($series));
+
+        $widget = app(AgileChartTestWidget::class);
+        $widget->callGetData();
+        $heading = (new ReflectionProperty(AgileChart::class, 'heading'))->getValue($widget);
+        $this->assertNotSame('Agile forecast', $heading);
+        $this->assertSame(-5.0, $widget->minValue);
+
+        $this->app->instance(
+            AgileImportExportSeriesQuery::class,
+            new FakeAgileImportExportSeriesQuery(new Collection()),
+        );
+
+        $data = $widget->callGetData();
+
+        $this->assertSame([], $data['datasets']);
+        $this->assertSame([], $data['labels']);
+        $heading = (new ReflectionProperty(AgileChart::class, 'heading'))->getValue($widget);
+        $this->assertSame('Agile forecast', $heading);
+        $this->assertSame(0.0, $widget->minValue);
+    }
 
     public function testAgileChartBuildsSeriesAndTimeWindowLabels(): void
     {

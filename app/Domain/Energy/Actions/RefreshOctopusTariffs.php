@@ -432,20 +432,24 @@ final class RefreshOctopusTariffs
     ): array {
         $model = $direction === 'import' ? AgileImport::class : AgileExport::class;
 
-        return $model::query()
-            ->where('valid_from', '>=', $periodFrom->format('Y-m-d H:i:s'))
-            ->where('valid_from', '<', $periodTo->format('Y-m-d H:i:s'))
-            ->whereNotNull('valid_to')
-            ->whereNotNull('value_exc_vat')
-            ->whereNotNull('value_inc_vat')
-            ->get(['valid_from', 'valid_to'])
-            ->filter(static fn ($rate): bool => $rate->valid_from !== null
-                && $rate->valid_to !== null
-                && $rate->valid_to->getTimestamp() - $rate->valid_from->getTimestamp() === self::HALF_HOUR_MINUTES * 60)
-            ->mapWithKeys(static fn ($rate): array => [
-                $rate->valid_from->utc()->format('Y-m-d H:i:s') => true,
-            ])
-            ->all();
+        return array_fill_keys(
+            $model::query()
+                ->where('valid_from', '>=', $periodFrom->format('Y-m-d H:i:s'))
+                ->where('valid_from', '<', $periodTo->format('Y-m-d H:i:s'))
+                ->whereNotNull('valid_to')
+                ->whereNotNull('value_exc_vat')
+                ->whereNotNull('value_inc_vat')
+                ->get(['valid_from', 'valid_to'])
+                ->filter(
+                    static fn ($rate): bool => $rate->valid_from !== null
+                        && $rate->valid_to !== null
+                        && $rate->valid_to->getTimestamp() - $rate->valid_from->getTimestamp()
+                            === self::HALF_HOUR_MINUTES * 60
+                )
+                ->map(static fn ($rate): string => $rate->valid_from->utc()->format('Y-m-d H:i:s'))
+                ->all(),
+            true,
+        );
     }
 
     /**
