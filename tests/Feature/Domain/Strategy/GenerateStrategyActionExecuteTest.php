@@ -74,25 +74,26 @@ final class GenerateStrategyActionExecuteTest extends TestCase
             'nightCheap1' => $start->clone()->setTime(21, 00), // Remember UTC,
             'nightCheap2' => $start->clone()->setTime(22, 30),
             'nightCheap3' => $start->clone()->addDay()->setTime(03, 30),
-            'dayCheap1'   => $start->clone()->addDay()->setTime(11, 30),
-            'dayCheap2'   => $start->clone()->addDay()->setTime(13, 30),
-            'dayCheap3'   => $start->clone()->addDay()->setTime(14, 30),
+            'dayCheap1' => $start->clone()->addDay()->setTime(11, 30),
+            'dayCheap2' => $start->clone()->addDay()->setTime(13, 30),
+            'dayCheap3' => $start->clone()->addDay()->setTime(14, 30),
         ];
 
         // Act
         $result = $action->execute();
 
         // Assert
-        $this->assertStringStartsWith("48 strategies generated", $result->getMessage());
+        $this->assertStringStartsWith('48 strategies generated', $result->getMessage());
         $this->assertTrue($result->isSuccess(), 'ActionResult should be ok');
+        $this->assertStringContainsString('battery efficiency', strtolower((string) $result->getMessage()));
 
         // Assert all 48 strategies persisted
         $this->assertDatabaseCount(Strategy::class, 48);
 
         foreach ($lowPeriods as $key => $period) {
             $lowStrategy = Strategy::where('period', $period)->firstOrFail();
-            $this->assertTrue($lowStrategy->strategy_manual, sprintf("Low period %s should be charging", $key));
-            $this->assertTrue($lowStrategy->strategy1, sprintf("Low period %s should be charging", $key));
+            $this->assertTrue($lowStrategy->strategy_manual, sprintf('Low period %s should be charging', $key));
+            $this->assertTrue($lowStrategy->strategy1, sprintf('Low period %s should be charging', $key));
         }
 
         // Load back and assert VO-consistent fields
@@ -124,7 +125,7 @@ final class GenerateStrategyActionExecuteTest extends TestCase
         foreach ($expensiveStrategies as $strategy) {
             $this->assertFalse(
                 $strategy->strategy1,
-                sprintf("Expensive period %s should not be charging", $strategy->period->format('Y-m-d H:i'))
+                sprintf('Expensive period %s should not be charging', $strategy->period->format('Y-m-d H:i'))
             );
         }
 
@@ -132,11 +133,61 @@ final class GenerateStrategyActionExecuteTest extends TestCase
         $this->assertGreaterThanOrEqual(
             90,
             $strategyLast->battery_percentage_manual,
-            "The battery should be over 90% before 4pm"
+            'The battery should be over 90% before 4pm'
         );
-        $this->assertTrue($strategyLast->strategy_manual, "The last strategy should charge before 4pm");
-        $this->assertTrue($strategyLast->strategy1, "The last strategy should charge before 4pm");
-        $this->assertTrue($strategyLast->strategy2, "The last strategy should charge before 4pm");
+        $this->assertTrue($strategyLast->strategy_manual, 'The last strategy should charge before 4pm');
+        $this->assertTrue($strategyLast->strategy1, 'The last strategy should charge before 4pm');
+        $this->assertTrue($strategyLast->strategy2, 'The last strategy should charge before 4pm');
+        $this->assertNotNull($strategyLast->battery_discharge_cost);
+    }
+
+    public function testGeneratedStrategiesNeverChargeDuringThePeakPeriod(): void
+    {
+        $start = CarbonImmutable::parse('2026-12-12 16:00:00', 'Europe/London')->utc();
+        $this->seedFluxCycle($start, 48);
+
+        AgileImport::query()
+            ->where('valid_from', '>=', $start)
+            ->where('valid_from', '<', $start->addHours(3))
+            ->update(['value_exc_vat' => 1.0, 'value_inc_vat' => 1.0]);
+
+        $action = app(GenerateStrategyAction::class);
+        $action->filter = '2026-12-13';
+        $result = $action->execute();
+
+        $this->assertTrue($result->isSuccess(), (string) $result->getMessage());
+
+        $peakStrategies = Strategy::query()
+            ->where('period', '>=', $start)
+            ->where('period', '<', $start->addHours(3))
+            ->get();
+
+        $this->assertCount(6, $peakStrategies);
+        foreach ($peakStrategies as $strategy) {
+            $this->assertFalse($strategy->strategy1);
+            $this->assertFalse($strategy->strategy2);
+            $this->assertFalse($strategy->strategy_manual);
+        }
+    }
+
+    public function testGenerationPreservesAnExplicitManualDischargeChoice(): void
+    {
+        $start = CarbonImmutable::parse('2026-12-12 16:00:00', 'Europe/London')->utc();
+        $this->seedFluxCycle($start, 48);
+
+        $action = app(GenerateStrategyAction::class);
+        $action->filter = '2026-12-13';
+        $firstResult = $action->execute();
+        $this->assertTrue($firstResult->isSuccess(), (string) $firstResult->getMessage());
+
+        $manualCharge = Strategy::query()->where('strategy_manual', true)->firstOrFail();
+        $manualCharge->strategy_manual = false;
+        $manualCharge->save();
+
+        $secondResult = $action->execute();
+
+        $this->assertTrue($secondResult->isSuccess(), (string) $secondResult->getMessage());
+        $this->assertFalse($manualCharge->fresh()->strategy_manual);
     }
 
     public function testExecuteReturnsFailureWhenNoForecasts(): void
@@ -155,14 +206,14 @@ final class GenerateStrategyActionExecuteTest extends TestCase
     {
         // Seed a forecast but make repo return no averages
         $f = Forecast::factory()->create([
-            'period_end'    => now()->setTimezone('Europe/London')->startOfDay()->setTimezone('UTC')->addMinutes(30),
-            'pv_estimate'   => 0.0,
+            'period_end' => now()->setTimezone('Europe/London')->startOfDay()->setTimezone('UTC')->addMinutes(30),
+            'pv_estimate' => 0.0,
             'pv_estimate10' => 0.0,
             'pv_estimate90' => 0.0,
         ]);
         AgileImport::create([
-            'valid_from'    => $f->period_end,
-            'valid_to'      => $f->period_end->clone()->addMinutes(30),
+            'valid_from' => $f->period_end,
+            'valid_to' => $f->period_end->clone()->addMinutes(30),
             'value_exc_vat' => 0.00,
             'value_inc_vat' => 10.00,
         ]);
@@ -413,8 +464,8 @@ final class GenerateStrategyActionExecuteTest extends TestCase
     {
         $forecastData = [];
         $baseForecast = [
-            'period_end'    => null,
-            'pv_estimate'   => 0.5,
+            'period_end' => null,
+            'pv_estimate' => 0.5,
             'pv_estimate10' => 0.0,
             'pv_estimate90' => 0.0,
         ];
@@ -441,7 +492,7 @@ final class GenerateStrategyActionExecuteTest extends TestCase
         $forecasts = Forecast::count();
 
         $this->assertSame(48, $result);
-        $this->assertSame(48, $forecasts, "Should be 48");
+        $this->assertSame(48, $forecasts, 'Should be 48');
     }
 
     private function generateAgileData(CarbonImmutable $start): void
@@ -450,15 +501,15 @@ final class GenerateStrategyActionExecuteTest extends TestCase
         $agileExportData = [];
 
         $baseAgileImport = [
-            'valid_from'    => null,
-            'valid_to'      => null,
+            'valid_from' => null,
+            'valid_to' => null,
             'value_exc_vat' => 0.00,
             'value_inc_vat' => 10.00,
         ];
 
         $baseAgileExport = [
-            'valid_from'    => null,
-            'valid_to'      => null,
+            'valid_from' => null,
+            'valid_to' => null,
             'value_exc_vat' => 0.00,
             'value_inc_vat' => 5.00,
         ];
@@ -505,11 +556,11 @@ final class GenerateStrategyActionExecuteTest extends TestCase
 
         $resultAgileImportCount = AgileImport::count();
         $this->assertSame(48, $resultAgileImport);
-        $this->assertSame(48, $resultAgileImportCount, "Should be 48");
+        $this->assertSame(48, $resultAgileImportCount, 'Should be 48');
 
         $resultAgileExportCount = AgileExport::count();
         $this->assertSame(48, $resultAgileExport);
-        $this->assertSame(48, $resultAgileExportCount, "Should be 48");
+        $this->assertSame(48, $resultAgileExportCount, 'Should be 48');
     }
 
     private function generateConsumptionData(CarbonImmutable $start): void

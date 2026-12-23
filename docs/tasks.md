@@ -602,7 +602,7 @@ Phase alignment: Phase 2 — Performance and Data Management (see docs/plan.md)
 ---
 
 Completion criteria: Before checking any task as complete, ensure PHPUnit tests pass, PHPStan static analysis has no new
-issues, and PHP_CodeSniffer reports compliance (see .junie/guidelines.md). Update this tasks list and reference
+issues, and Laravel Pint reports compliance (see .junie/guidelines.md). Update this tasks list and reference
 docs/plan.md for phase alignment when planning next steps.
 
 

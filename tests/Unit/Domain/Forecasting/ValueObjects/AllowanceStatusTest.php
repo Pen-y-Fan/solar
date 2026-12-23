@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Domain\Forecasting\ValueObjects;
 
-use App\Domain\Forecasting\Models\SolcastAllowanceState;
 use App\Domain\Forecasting\ValueObjects\AllowanceStatus;
 use Carbon\CarbonImmutable;
-use Carbon\Carbon;
 use PHPUnit\Framework\TestCase;
 
 final class AllowanceStatusTest extends TestCase

@@ -201,9 +201,9 @@ class ExampleTest extends TestCase
 
 The project uses several tools to maintain code quality:
 
-### PSR-12 Code Style
+### PHP Code Style (Laravel Pint)
 
-The project follows PSR-12 coding standards, enforced through PHP_CodeSniffer.
+Laravel Pint is the single source of truth for PHP code style and uses the PSR-12 preset configured in `pint.json`.
 
 To check code style compliance:
 
@@ -297,7 +297,7 @@ dd($variable);
 
 ## Progress Tracking
 
-Run PHPUnit tests, PHPStan static analysis, and PHP_CodeSniffer code quality, using `composer all` All tests, static
+Run PHPUnit tests, PHPStan static analysis, and Laravel Pint code quality, using `composer all`. All tests, static
 analysis, and code quality should be good before marking a task as complete.
 
 Additional requirement for Domain code:

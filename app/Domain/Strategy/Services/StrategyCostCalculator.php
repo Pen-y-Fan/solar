@@ -37,7 +37,7 @@ class StrategyCostCalculator
             };
             $batteryResult = $calc
                 ->isCharging($chargeStrategy)
-                ->consumption($strategy->consumption_manual  ?? 0.0)
+                ->consumption($strategy->consumption_manual ?? 0.0)
                 ->estimatePVkWh($strategy->forecast->pv_estimate ?? 0.0)
                 ->calculate();
 
@@ -59,7 +59,10 @@ class StrategyCostCalculator
                 + $ledgerEntry->dischargeCostPence
                 - $exportCredit;
             $currentBattery = $batteryResult->batteryPercentage;
-            $batteryResults->add($batteryResult->withAverageStorageCost($ledger->averageCostPence));
+            $batteryResults->add($batteryResult->withAverageStorageCost(
+                $ledger->averageCostPence,
+                $ledgerEntry->dischargeCostPence,
+            ));
         }
 
         return new StrategyCostCalculatorResult(

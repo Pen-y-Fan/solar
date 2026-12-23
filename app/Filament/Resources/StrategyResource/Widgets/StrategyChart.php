@@ -7,6 +7,7 @@ use App\Domain\Strategy\Models\Strategy;
 use App\Filament\Resources\StrategyResource\Pages\ListStrategies;
 use Filament\Widgets\ChartWidget;
 use Filament\Widgets\Concerns\InteractsWithPageTable;
+use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Support\Collection;
 
 class StrategyChart extends ChartWidget
@@ -30,7 +31,7 @@ class StrategyChart extends ChartWidget
         }
 
         $this->heading = sprintf(
-            'Strategy for %s to %s cost £%0.2f',
+            'Strategy for %s to %s cost £%0.2f (battery efficiency included)',
             $rawData->first()['period_end']
                 ->timezone('Europe/London')
                 ->format('D jS M Y H:i'),
@@ -43,49 +44,56 @@ class StrategyChart extends ChartWidget
         return [
             'datasets' => [
                 [
-                    'label'           => 'Import (p)',
-                    'data'            => $rawData->map(fn($item) => sprintf('%0.2f', $item['import_cost'])),
+                    'label' => 'Import (p)',
+                    'data' => $rawData->map(fn ($item) => sprintf('%0.2f', $item['import_cost'])),
                     'backgroundColor' => 'rgba(255, 205, 86, 0.2)',
-                    'borderColor'     => 'rgb(255, 205, 86)',
-                    'yAxisID'         => 'y',
+                    'borderColor' => 'rgb(255, 205, 86)',
+                    'yAxisID' => 'y',
                 ],
                 [
-                    'label'           => 'Export (p)',
-                    'data'            => $rawData->map(fn($item) => sprintf('%0.2f', -$item['export_cost'])),
+                    'label' => 'Export (p)',
+                    'data' => $rawData->map(fn ($item) => sprintf('%0.2f', -$item['export_cost'])),
                     'backgroundColor' => 'rgba(54, 162, 235, 0.2)',
-                    'borderColor'     => 'rgb(54, 162, 235)',
-                    'yAxisID'         => 'y',
-                ],
-                [
-                    'label'       => 'Acc. Cost',
-                    'type'        => 'line',
-                    'data'        => $rawData->map(fn($item) => $item['acc_cost']),
                     'borderColor' => 'rgb(54, 162, 235)',
-                    'yAxisID'     => 'y2',
+                    'yAxisID' => 'y',
                 ],
                 [
-                    'label'       => 'Acc. import cost',
-                    'type'        => 'line',
-                    'data'        => $rawData->map(fn($item) => $item['import_accumulative_cost']),
+                    'label' => 'Battery discharge value (p)',
+                    'data' => $rawData->map(fn ($item) => $item['battery_discharge_cost'] ?? null),
+                    'backgroundColor' => 'rgba(153, 102, 255, 0.2)',
+                    'borderColor' => 'rgb(153, 102, 255)',
+                    'yAxisID' => 'y',
+                ],
+                [
+                    'label' => 'Acc. Cost',
+                    'type' => 'line',
+                    'data' => $rawData->map(fn ($item) => $item['acc_cost']),
+                    'borderColor' => 'rgb(54, 162, 235)',
+                    'yAxisID' => 'y2',
+                ],
+                [
+                    'label' => 'Acc. import cost',
+                    'type' => 'line',
+                    'data' => $rawData->map(fn ($item) => $item['import_accumulative_cost']),
                     'borderColor' => 'rgb(255, 99, 132)',
-                    'yAxisID'     => 'y2',
+                    'yAxisID' => 'y2',
                 ],
                 [
-                    'label'       => 'Acc. export cost',
-                    'type'        => 'line',
-                    'data'        => $rawData->map(fn($item) => -$item['export_accumulative_cost']),
+                    'label' => 'Acc. export cost',
+                    'type' => 'line',
+                    'data' => $rawData->map(fn ($item) => -$item['export_accumulative_cost']),
                     'borderColor' => 'rgb(75, 192, 192)',
-                    'yAxisID'     => 'y2',
+                    'yAxisID' => 'y2',
                 ],
                 [
-                    'label'       => 'Battery (%)',
-                    'type'        => 'line',
-                    'data'        => $rawData->map(fn($item) => $item['battery_percent']),
+                    'label' => 'Battery (%)',
+                    'type' => 'line',
+                    'data' => $rawData->map(fn ($item) => $item['battery_percent']),
                     'borderColor' => 'rgb(255, 159, 64)',
-                    'yAxisID'     => 'y1',
+                    'yAxisID' => 'y1',
                 ],
             ],
-            'labels'   => $rawData->map(fn($item) => sprintf(
+            'labels' => $rawData->map(fn ($item) => sprintf(
                 '%s%s',
                 $item['charging'] ? '* ' : '',
                 $item['period_end']->timezone('Europe/London')->format('H:i')
@@ -100,11 +108,11 @@ class StrategyChart extends ChartWidget
 
     private function getDatabaseData(): Collection
     {
-        /** @var \Illuminate\Contracts\Pagination\Paginator|\Illuminate\Database\Eloquent\Collection<int, Strategy> $tableData */
+        /** @var Paginator|\Illuminate\Database\Eloquent\Collection<int, Strategy> $tableData */
         $tableData = $this->getPageTableRecords();
 
         // Ensure we pass a Collection into the query, similar to CostChart
-        if ($tableData instanceof \Illuminate\Contracts\Pagination\Paginator) {
+        if ($tableData instanceof Paginator) {
             /** @var Collection<int, Strategy> $strategyCollection */
             $strategyCollection = collect($tableData->items());
         } else {
@@ -114,6 +122,7 @@ class StrategyChart extends ChartWidget
 
         /** @var StrategyManualSeriesQuery $query */
         $query = app(StrategyManualSeriesQuery::class);
+
         return $query->run($strategyCollection);
     }
 
@@ -126,14 +135,14 @@ class StrategyChart extends ChartWidget
     {
         return [
             'scales' => [
-                'y'  => [
-                    'type'     => 'linear',
-                    'display'  => true,
+                'y' => [
+                    'type' => 'linear',
+                    'display' => true,
                     'position' => 'left',
                 ],
                 'y1' => [
-                    'type'     => 'linear',
-                    'display'  => true,
+                    'type' => 'linear',
+                    'display' => true,
                     'position' => 'right',
 
                     'grid' => [
@@ -142,8 +151,8 @@ class StrategyChart extends ChartWidget
                     ],
                 ],
                 'y2' => [
-                    'type'     => 'linear',
-                    'display'  => true,
+                    'type' => 'linear',
+                    'display' => true,
                     'position' => 'right',
 
                     'grid' => [

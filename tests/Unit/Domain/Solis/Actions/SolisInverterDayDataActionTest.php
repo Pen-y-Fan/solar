@@ -4,7 +4,6 @@ namespace Tests\Unit\Domain\Solis\Actions;
 
 use App\Domain\Solis\Actions\SolisInverterDayDataAction;
 use Illuminate\Http\Client\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;

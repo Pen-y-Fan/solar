@@ -6,6 +6,8 @@ namespace Tests\Feature\Filament;
 
 use App\Application\Commands\Bus\CommandBus;
 use App\Application\Commands\Strategy\CalculateBatteryCommand;
+use App\Application\Commands\Strategy\SetManualStrategyCommand;
+use App\Domain\Strategy\Enums\ManualStrategyOption;
 use App\Domain\Strategy\Models\Strategy;
 use App\Domain\User\Models\User;
 use App\Filament\Resources\StrategyResource;
@@ -76,5 +78,41 @@ final class CalculateBatteryActionTest extends TestCase
             ->test(StrategyResource\Pages\ListStrategies::class)
             ->callTableAction('Calculate battery')
             ->assertNotified('Calculated');
+    }
+
+    public function testFourManualStrategyHeaderActionsDispatchTheirOptions(): void
+    {
+        $expectedOptions = [
+            ManualStrategyOption::Strategy1,
+            ManualStrategyOption::Strategy2,
+            ManualStrategyOption::DischargeBattery,
+            ManualStrategyOption::ChargeBattery,
+        ];
+
+        /** @var m\MockInterface&CommandBus $bus */
+        $bus = m::mock(CommandBus::class);
+        $bus->shouldReceive('dispatch')
+            ->times(4)
+            ->with(m::on(function ($command) use (&$expectedOptions): bool {
+                if (! $command instanceof SetManualStrategyCommand) {
+                    return false;
+                }
+
+                $expectedOption = array_shift($expectedOptions);
+
+                return $command->option === $expectedOption
+                    && $command->date === '2025-11-20';
+            }))
+            ->andReturn(ActionResult::success(null, 'Battery recalculated'));
+        $this->app->instance(CommandBus::class, $bus);
+
+        $component = Livewire::actingAs(auth()->user())
+            ->test(StrategyResource\Pages\ListStrategies::class);
+
+        foreach (['manual-strategy1', 'manual-strategy2', 'manual-discharge', 'manual-charge'] as $name) {
+            $component->callTableAction($name)->assertNotified('Battery recalculated');
+        }
+
+        $this->assertSame([], $expectedOptions);
     }
 }

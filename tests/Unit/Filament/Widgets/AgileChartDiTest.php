@@ -25,7 +25,7 @@ class AgileChartDiTest extends TestCase
         $bus = m::mock(CommandBus::class);
         $bus->shouldReceive('dispatch')
             ->once()
-            ->with(m::on(fn($cmd) => $cmd instanceof ImportAgileRatesCommand))
+            ->with(m::on(fn ($cmd) => $cmd instanceof ImportAgileRatesCommand))
             ->andReturn(ActionResult::success());
         $this->app->instance(CommandBus::class, $bus);
 
@@ -44,7 +44,7 @@ class AgileChartDiTest extends TestCase
         $bus = m::mock(CommandBus::class);
         $bus->shouldReceive('dispatch')
             ->once()
-            ->with(m::on(fn($cmd) => $cmd instanceof ExportAgileRatesCommand))
+            ->with(m::on(fn ($cmd) => $cmd instanceof ExportAgileRatesCommand))
             ->andReturn(ActionResult::success());
         $this->app->instance(CommandBus::class, $bus);
 

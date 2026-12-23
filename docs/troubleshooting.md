@@ -7,7 +7,7 @@ This guide lists common issues encountered during local development and CI, alon
 - Database and Migrations
 - Testing (PHPUnit)
 - Static Analysis (PHPStan / Larastan)
-- Code Style (PHP_CodeSniffer)
+- Code Style (Laravel Pint)
 - Filament / Livewire Issues
 - Caching and Queues
 - SSL / HTTPS in Local Dev
@@ -46,10 +46,10 @@ This guide lists common issues encountered during local development and CI, alon
 - Larastan specific
   - Ensure proper type hints, return types, and use of container/DI.
 
-## Code Style (PHP_CodeSniffer)
+## Code Style (Laravel Pint)
 - CS violations prevent CI success
   - Run: composer cs to check and composer cs-fix to auto-fix.
-  - Follow PSR-12 and project conventions.
+  - Laravel Pint uses the project's PSR-12 preset in `pint.json`.
 
 ## Filament / Livewire Issues
 - Components not rendering or JS errors

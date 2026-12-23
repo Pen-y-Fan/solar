@@ -39,8 +39,7 @@ final class SolcastActualChartTest extends TestCase
         Http::fake();
 
         // Bind a fake CommandBus to observe dispatches
-        $fakeBus = new class ($calls) implements CommandBus
-        {
+        $fakeBus = new class ($calls) implements CommandBus {
             public function __construct(private object $calls)
             {
             }
@@ -80,8 +79,7 @@ final class SolcastActualChartTest extends TestCase
         ActualForecast::query()->update(['updated_at' => now()]);
 
         // Bind a fake CommandBus that would fail the test if dispatch is attempted
-        $fakeBus = new class () implements CommandBus
-        {
+        $fakeBus = new class () implements CommandBus {
             public function dispatch(Command $command): ActionResult
             {
                 throw new \RuntimeException('RequestSolcastActual should not be dispatched for fresh data');

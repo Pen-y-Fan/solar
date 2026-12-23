@@ -2,28 +2,32 @@
 
 namespace App\Domain\Strategy\Models;
 
-use App\Domain\Forecasting\Models\ActualForecast;
 use App\Domain\Energy\Models\AgileExport;
 use App\Domain\Energy\Models\AgileImport;
+use App\Domain\Forecasting\Models\ActualForecast;
 use App\Domain\Forecasting\Models\Forecast;
 use App\Domain\Strategy\ValueObjects\BatteryState;
 use App\Domain\Strategy\ValueObjects\ConsumptionData;
 use App\Domain\Strategy\ValueObjects\CostData;
 use App\Domain\Strategy\ValueObjects\StrategyType;
+use Carbon\CarbonImmutable;
 use Database\Factories\StrategyFactory;
+use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
 /**
  * @property int $id
- * @property \Carbon\CarbonImmutable|null $period
+ * @property CarbonImmutable|null $period
  * @property int $battery_percentage1
  * @property float $battery_charge_amount
  * @property float|null $import_amount
  * @property float|null $export_amount
  * @property int|null $battery_percentage_manual
  * @property float|null $battery_average_cost
+ * @property float|null $battery_discharge_cost
  * @property bool|null $strategy_manual
  * @property bool $strategy1
  * @property bool $strategy2
@@ -34,12 +38,13 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property float|null $export_value_inc_vat
  * @property float|null $consumption_average_cost
  * @property float|null $consumption_last_week_cost
- * @property \Illuminate\Support\Carbon|null $created_at
- * @property \Illuminate\Support\Carbon|null $updated_at
+ * @property Carbon|null $created_at
+ * @property Carbon|null $updated_at
  * @property-read ActualForecast|null $actualForecast
  * @property-read AgileExport|null $exportCost
  * @property-read Forecast|null $forecast
  * @property-read AgileImport|null $importCost
+ *
  * @method static \Database\Factories\StrategyFactory factory($count = null, $state = [])
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Strategy newModelQuery()
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Strategy newQuery()
@@ -63,6 +68,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Strategy whereStrategy2($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Strategy whereStrategyManual($value)
  * @method static \Illuminate\Database\Eloquent\Builder<static>|Strategy whereUpdatedAt($value)
+ *
  * @mixin \Eloquent
  */
 class Strategy extends Model
@@ -92,7 +98,7 @@ class Strategy extends Model
     /**
      * Create a new factory instance for the model.
      *
-     * @return \Illuminate\Database\Eloquent\Factories\Factory
+     * @return Factory
      */
     protected static function newFactory()
     {
@@ -106,6 +112,7 @@ class Strategy extends Model
         'export_amount',
         'battery_percentage_manual',
         'battery_average_cost',
+        'battery_discharge_cost',
         'strategy_manual',
         'strategy1',
         'strategy2',
@@ -122,6 +129,7 @@ class Strategy extends Model
     protected $casts = [
         'period' => 'immutable_datetime',
         'battery_average_cost' => 'float',
+        'battery_discharge_cost' => 'float',
     ];
 
     public function importCost(): HasOne
@@ -197,7 +205,7 @@ class Strategy extends Model
                 : StrategyType::NONE;
 
             $manualStrategy = isset($this->attributes['strategy_manual'])
-                ? (int)$this->attributes['strategy_manual']
+                ? (int) $this->attributes['strategy_manual']
                 : null;
 
             $this->strategyTypeObject = new StrategyType(
@@ -437,7 +445,7 @@ class Strategy extends Model
     {
         // For strategy_manual, we're just storing whether manual control is enabled
         return $this->getStrategyTypeValueObject()->manualStrategy !== null
-            ? (bool)$this->getStrategyTypeValueObject()->manualStrategy
+            ? (bool) $this->getStrategyTypeValueObject()->manualStrategy
             : null;
     }
 
@@ -450,7 +458,7 @@ class Strategy extends Model
 
         if ($this->strategyTypeObject !== null) {
             // For strategy_manual, we're just storing whether manual control is enabled
-            $manualStrategy = $value !== null ? (int)$value : null;
+            $manualStrategy = $value !== null ? (int) $value : null;
 
             $this->strategyTypeObject = new StrategyType(
                 strategy1: $this->strategyTypeObject->strategy1,

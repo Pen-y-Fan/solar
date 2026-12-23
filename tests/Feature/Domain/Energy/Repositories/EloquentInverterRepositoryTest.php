@@ -34,7 +34,7 @@ final class EloquentInverterRepositoryTest extends TestCase
         $repo = new EloquentInverterRepository();
         $result = $repo->getAverageConsumptionByTime($start);
 
-        $array = $result->map(fn($dto) => $dto->toArray());
+        $array = $result->map(fn ($dto) => $dto->toArray());
 
         // We expect entries for 10:00:00 and 11:00:00
         $ten = $array->firstWhere('time', '10:00:00');
@@ -68,7 +68,7 @@ final class EloquentInverterRepositoryTest extends TestCase
         ]);
 
         $repo = new EloquentInverterRepository();
-        $result = $repo->getConsumptionForDateRange($start, $end)->map(fn($dto) => $dto->toArray());
+        $result = $repo->getConsumptionForDateRange($start, $end)->map(fn ($dto) => $dto->toArray());
 
         $this->assertCount(2, $result);
 

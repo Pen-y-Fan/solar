@@ -1,6 +1,6 @@
 # Solar
 
-## Tariff
+## Tariff ✅
 
 I have changed tariff on Monday 9th Nov  And need to change the strategy to match the current tariff.
 We should already have a similar tariff information from several years ago.
@@ -33,7 +33,7 @@ We have an accounts action `app/Domain/Energy/Actions/Account` which may help us
 
 ——
 
-## Octopus energy new endpoints
+## Octopus energy new endpoints ✅
 
 Octopus energy have new url for their Octopus API endpoints <https://developer.oegb-kraken.energy/guides/rest/api-endpoints/> we will need to update the Octopus API endpoints. e.g. accounts:
 
@@ -42,7 +42,7 @@ Octopus energy have new url for their Octopus API endpoints <https://developer.o
 
 ——
 
-## Battery cost
+## Battery cost ✅
 
 I want the strategy to factor in the efficiency of the battery charge and discharge, allow 20% (x1.2)
 
@@ -56,7 +56,7 @@ e.g.  using the above scenario we top up the battery using the cheap rate then u
 
 ----
 
-## Strategy
+## Strategy ✅
 
 The new battery average storage cost should be used when calculating the strategy cost.
 
@@ -66,7 +66,7 @@ Additional column maybe required in the table to store the average, this will al
 
 —-
 
-## Regular cron jobs to fetch Solcast data.
+## Regular cron jobs to fetch Solcast data. ✅
 
 Remove all code to fetch Solcast data when loading Solcast charts, trigger the command.
 
@@ -76,7 +76,7 @@ Document how to call the command using the current Dr container and how to monit
 
 ——
 
-## New Cost page
+## New Cost page ✅
 
 The cost per day for a given month.
 
@@ -88,7 +88,7 @@ Info: The strategy page gives the cost per day, from 16:00 to 15:59.
 
 ——
 
-## Inverter action button
+## Inverter action button ✅
 
 ‘Fetch Inverter Data’ header action, the date in the notification is the wrong formate.
 Uri: `/energy/inverters`
@@ -108,6 +108,48 @@ fetched, then default to today.
 
 ----
 
+## Strategy cost with battery
+
+The `## Strategy ✅` has been updated, but doesn't include the battery efficiency cost. I suspect the Cost page muddied the intent.
+
+1. Strategy page and chart cost should factor in the efficiency of the battery charge and discharge, allow 20% (x1.2), when calculating the strategy costs the notification should include the battery efficiency cost.
+2. The Cost page / chart should remain unchanged: display the actual cost, and compare with the strategy cost excluding the battery efficiency.
+
+### Additional strategy options
+
+I would like four header actions to easily switch between different battery charge and discharge options. The 'strategy_manual' is used to manually set the battery charge and discharge options. Once set 'strategy_manual' is used when re-calculating. The action 'Generate Strategy' changes to 'Recalculate battery'.
+
+The strategy generates 'strat1' and 'strat2' field data. the first run will set  'strategy_manual' to the best strategy. The best strategy including battery efficient cost should be used.
+
+Add a header button to set 'strategy_manual' based on the two strategies. Also add a button to turn the battery off/discharge mode, between 16:00 today to 15:30 tomorrow. Finally add a button to turn on charging the battery for all slots between 19:00 today to 15:30 tomorrow slots. All strategies should set the battery to discharge between 16:00 and 18:30 (18:30-18:59) slots.
+
+Note: today and tomorrow will be relative to the date filter.
+
+Header actions names:
+- 'Strategy 1'
+- 'Strategy 2'
+- 'Discharge Battery'
+- 'Charge Battery'
+
+This will allow users to easily switch between different battery charge and discharge options, easily see the strategy costs including efficiency.
+
+When switching between strategies, the 'strategy_manual' will need to be set, then strategy cost action will be automatically called to calculate the strategy costs.
+
+## Cron for Inverters
+
+The 'Inverters' page has a button to fetch the data for the previous / current  day. I would still like to keep this action.
+
+I would like to add an automatic cron job to fetch the data for the previous day at 1am UK time and the current day at 16:30 uk time.
+
+There is already a cron job for other automated tasks, so add to or update the existing cron job.
+
+## Cron for Strategy
+
+Once the Agile and forecast data has been fetched, then automate the generation of strategy. Double-check the timings of the other cron jobs, I think 16:35 will be sufficient.
+
+----
+
 ## Testing
 
 All tests `composer all` should be passing.
+

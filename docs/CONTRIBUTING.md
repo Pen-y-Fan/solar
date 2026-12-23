@@ -12,7 +12,7 @@ Before opening or updating a PR, always verify the full quality suite locally:
 composer all
 ```
 
-This runs code style (PSR-12), static analysis (PHPStan), and PHPUnit tests.
+This runs PHP code style checks with Laravel Pint's PSR-12 preset, static analysis (PHPStan), and PHPUnit tests.
 
 ## Performance Testing — Maintainer Notes
 

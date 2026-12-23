@@ -85,7 +85,7 @@ class SolcastWithActualAndRealChart extends ChartWidget
             ->limit($limit)
             ->get(['id', 'period_end', 'pv_estimate']);
 
-        return $actualForecasts->map(fn(ActualForecast $actualForecast) => [
+        return $actualForecasts->map(fn (ActualForecast $actualForecast) => [
             'period_end'     => $actualForecast->period_end,
             'pv_estimate'    => $actualForecast->pv_estimate / 2,
             'inverter_yield' => $actualForecast->inverter?->yield,

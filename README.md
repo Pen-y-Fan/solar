@@ -446,9 +446,9 @@ This project includes several code quality tools to help maintain code standards
 
 ### Running Code Quality Tools
 
-#### PSR-12 Code Style
+#### Code Style (Laravel Pint)
 
-The project follows PSR-12 coding standards, enforced through PHP_CodeSniffer.
+Laravel Pint is the single source of truth for PHP code style, using its PSR-12 preset.
 
 To check code style compliance:
 
@@ -460,22 +460,6 @@ To automatically fix code style issues:
 
 ```shell
 composer cs-fix
-```
-
-#### Laravel Pint
-
-Laravel Pint is an opinionated PHP code style fixer based on PHP-CS-Fixer.
-
-To run Pint:
-
-```shell
-php artisan pint
-```
-
-To run Pint and show all files that would be modified:
-
-```shell
-php artisan pint --test
 ```
 
 #### Static Analysis

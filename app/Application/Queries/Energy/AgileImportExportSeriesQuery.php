@@ -27,7 +27,7 @@ final class AgileImportExportSeriesQuery
             ->limit($limit)
             ->get();
 
-        return $importData->map(fn($item): array => [
+        return $importData->map(fn ($item): array => [
             'valid_from'           => (string)($item->valid_from),
             'import_value_inc_vat' => (float)($item->value_inc_vat ?? 0),
             'export_value_inc_vat' => (float)($item->exportCost ? $item->exportCost->value_inc_vat : 0),

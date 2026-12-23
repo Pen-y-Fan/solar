@@ -58,6 +58,7 @@ final class CalculateBatteryCommandHandlerTest extends TestCase
             $message = $args[0];
             /** @var array $context */
             $context = $args[1];
+
             return $message === 'CalculateBatteryCommand finished'
                 && ($context['success'] ?? null) === true
                 && array_key_exists('ms', $context)
@@ -172,11 +173,11 @@ final class CalculateBatteryCommandHandlerTest extends TestCase
 
         // No prev → start 100
 
-        $forecast1 = \App\Domain\Forecasting\Models\Forecast::factory()->create([
+        $forecast1 = Forecast::factory()->create([
             'period_end' => $period1,
             'pv_estimate' => 0.0,
         ]);
-        $forecast2 = \App\Domain\Forecasting\Models\Forecast::factory()->create([
+        $forecast2 = Forecast::factory()->create([
             'period_end' => $period2,
             'pv_estimate' => 0.0,
         ]);
@@ -242,6 +243,8 @@ final class CalculateBatteryCommandHandlerTest extends TestCase
         $expectedAverage = (2.0 * 20.0 + 1.0 * 30.0 * 1.2) / 3.0;
         $this->assertEqualsWithDelta($expectedAverage, $charge->fresh()->battery_average_cost, 1e-4);
         $this->assertEqualsWithDelta($expectedAverage, $discharge->fresh()->battery_average_cost, 1e-4);
+        $this->assertSame(0.0, $charge->fresh()->battery_discharge_cost);
+        $this->assertEqualsWithDelta($expectedAverage, $discharge->fresh()->battery_discharge_cost, 1e-4);
         $this->assertSame(50, $discharge->fresh()->battery_percentage_manual);
         $this->assertNull($nextCycle->fresh()->battery_percentage_manual, 'The next cycle is not part of the range');
         $this->assertNull($nextCycle->fresh()->battery_average_cost);
@@ -265,5 +268,6 @@ final class CalculateBatteryCommandHandlerTest extends TestCase
         $this->assertTrue($result->isSuccess());
         $this->assertSame(75, $strategy->fresh()->battery_percentage_manual);
         $this->assertNull($strategy->fresh()->battery_average_cost);
+        $this->assertNull($strategy->fresh()->battery_discharge_cost);
     }
 }

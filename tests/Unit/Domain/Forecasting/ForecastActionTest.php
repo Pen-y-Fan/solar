@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Unit\Domain\Forecasting;
 
 use App\Domain\Forecasting\Actions\ForecastAction;
-use App\Domain\Forecasting\Models\Forecast;
 use App\Support\Actions\ActionResult;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Config;

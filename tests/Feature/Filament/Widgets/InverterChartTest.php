@@ -41,8 +41,7 @@ final class InverterChartTest extends TestCase
         ]);
 
         // Simple fake query class that returns the prepared collection regardless of inputs
-        $fake = new class ($series)
-        {
+        $fake = new class ($series) {
             public function __construct(private Collection $ret)
             {
             }

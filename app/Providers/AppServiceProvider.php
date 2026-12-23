@@ -32,6 +32,8 @@ use App\Application\Commands\Strategy\GetInverterDayDataCommand;
 use App\Application\Commands\Strategy\GetInverterDayDataHandler;
 use App\Application\Commands\Strategy\RecalculateStrategyCostsCommand;
 use App\Application\Commands\Strategy\RecalculateStrategyCostsCommandHandler;
+use App\Application\Commands\Strategy\SetManualStrategyCommand;
+use App\Application\Commands\Strategy\SetManualStrategyCommandHandler;
 use App\Domain\Forecasting\Events\SolcastAllowanceReset;
 use App\Domain\Forecasting\Events\SolcastRateLimited;
 use App\Domain\Forecasting\Events\SolcastRequestAttempted;
@@ -69,6 +71,7 @@ class AppServiceProvider extends ServiceProvider
             $bus->register(SyncOctopusAccountCommand::class, SyncOctopusAccountCommandHandler::class);
             $bus->register(RefreshOctopusTariffsCommand::class, RefreshOctopusTariffsCommandHandler::class);
             $bus->register(CalculateBatteryCommand::class, CalculateBatteryCommandHandler::class);
+            $bus->register(SetManualStrategyCommand::class, SetManualStrategyCommandHandler::class);
             $bus->register(CopyConsumptionWeekAgoCommand::class, CopyConsumptionWeekAgoCommandHandler::class);
             $bus->register(RefreshForecastsCommand::class, RefreshForecastsCommandHandler::class);
             $bus->register(RecalculateStrategyCostsCommand::class, RecalculateStrategyCostsCommandHandler::class);

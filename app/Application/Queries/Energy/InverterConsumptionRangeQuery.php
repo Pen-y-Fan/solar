@@ -26,7 +26,7 @@ final class InverterConsumptionRangeQuery
     {
         $items = $this->inverters
             ->getConsumptionForDateRange($startDate, $endDate)
-            ->map(static fn($dto) => [
+            ->map(static fn ($dto) => [
                 'time' => (string) $dto->time,
                 'value' => (float) $dto->value,
             ]);

@@ -29,7 +29,7 @@ final class InverterConsumptionByTimeQuery
 
         return $this->inverters
             ->getAverageConsumptionByTime($start)
-            ->map(fn($dto) => [
+            ->map(fn ($dto) => [
                 'time' => (string) $dto->time,
                 'value' => (float) $dto->value,
             ]);

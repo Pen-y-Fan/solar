@@ -9,7 +9,6 @@ use App\Domain\Forecasting\Services\SolcastAllowanceService;
 use App\Domain\Forecasting\ValueObjects\Endpoint;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
-use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**

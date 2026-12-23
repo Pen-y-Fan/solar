@@ -18,7 +18,7 @@ class Forecast extends Command
      * `0` success; `2` policy skipped (min-interval/cap/backoff); `3` external failure (4xx/5xx/transport); `4`
      */
     protected $signature = 'app:forecast'
-    . ' {--force : Bypass only the per-endpoint min-interval check (daily allowance still enforced)}';
+        . ' {--force : Bypass only the per-endpoint min-interval check (daily allowance still enforced)}';
 
     protected $description = 'Fetch forecast data from the Solcast API and save it to the database';
 
