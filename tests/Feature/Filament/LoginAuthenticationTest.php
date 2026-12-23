@@ -26,7 +26,7 @@ class LoginAuthenticationTest extends TestCase
             ->call('authenticate')
             ->assertSet(
                 'userUndertakingMultiFactorAuthentication',
-                fn ($value) => decrypt($value) === $user->getAuthIdentifier(),
+                fn ($value) => decrypt($value)['identifier'] === $user->getAuthIdentifier(),
             );
 
         $this->assertGuest();
@@ -116,7 +116,7 @@ class LoginAuthenticationTest extends TestCase
             ->call('authenticate')
             ->assertSet(
                 'userUndertakingMultiFactorAuthentication',
-                fn ($value) => decrypt($value) === $user->getAuthIdentifier(),
+                fn ($value) => decrypt($value)['identifier'] === $user->getAuthIdentifier(),
             );
 
         $this->assertGuest();
