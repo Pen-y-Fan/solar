@@ -7,8 +7,8 @@
     "require": {
         "php": "^8.5",
         "filament/filament": "^5.3",
-        "laravel/framework": "^12.0",
-        "laravel/tinker": "^2.10",
+        "laravel/framework": "^13.0",
+        "laravel/tinker": "^3.0",
         "maatwebsite/excel": "^4.0",
         "resend/resend-php": "*"
     },
@@ -22,7 +22,7 @@
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.0",
         "phpstan/phpstan": "^2.1.19",
-        "phpunit/phpunit": "^11.5.50",
+        "phpunit/phpunit": "^12.0",
         "squizlabs/php_codesniffer": "^3.7"
     },
     "autoload": {

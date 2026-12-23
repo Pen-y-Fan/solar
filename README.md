@@ -20,8 +20,8 @@ project, it requires a **Solis inverter** and energy supplied by **Octopus energ
 
 ## Requirements
 
-This is a Laravel 12 project. The requirements are the same as a
-new [Laravel 12 project](https://laravel.com/docs/12.x/installation).
+This is a Laravel 13 project. The requirements are the same as a
+new [Laravel 13 project](https://laravel.com/docs/13.x/installation).
 
 - PHP 8.5 or higher
 - Composer
@@ -149,8 +149,9 @@ The **sqlite** database will need to be manually created e.g.
 php -r "file_exists('database/database.sqlite') || touch('database/database.sqlite');"
 ```
 
-This Laravel 12 project is configured to use **sqlite**, other databases are supported by Laravel.  
-The **2025_02_26_174701_add_auto_cost_calculator_to_strategies_table.php** migration is specific to sqlite, it will
+This Laravel 13 project is configured to use **SQLite**, other databases are supported by Laravel.
+
+The **2025_02_26_174701_add_auto_cost_calculator_to_strategies_table.php** migration is specific to SQLite, it will
 need to be modified to use other databases.
 
 ### Solcast
@@ -275,7 +276,7 @@ all, or the following key commands:
         - Fetch the import and export rates of the account's current tariffs for the last 24 hours and the next 48
           hours. Uses Command Bus.
         - `--from=YYYY-MM-DD` also fetches the rates since that Europe/London date (one-off backfill).
-        - Also available as the “Fetch Tariff” action on the Strategies page.
+        - Also, available as the “Fetch Tariff” action on the Strategies page.
 - Inverter import:
     - `php artisan app:inverter`
         - Import Solis inverter XLS files from `storage/app/uploads/`.

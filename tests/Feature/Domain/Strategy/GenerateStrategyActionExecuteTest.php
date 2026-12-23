@@ -128,7 +128,7 @@ final class GenerateStrategyActionExecuteTest extends TestCase
             );
         }
 
-        $strategyLast = Strategy::orderBy('period', 'DESC')->firstOrFail();
+        $strategyLast = Strategy::orderBy('period', 'desc')->firstOrFail();
         $this->assertGreaterThanOrEqual(
             90,
             $strategyLast->battery_percentage_manual,
