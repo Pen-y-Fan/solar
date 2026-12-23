@@ -1,0 +1,13 @@
+[Unit]
+Description=Keep the Solar containers off the host and home network
+After=docker.service
+Wants=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/solar-firewall apply
+ExecStop=/usr/local/sbin/solar-firewall remove
+
+[Install]
+WantedBy=multi-user.target

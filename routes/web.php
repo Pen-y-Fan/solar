@@ -6,10 +6,6 @@ use App\Domain\User\Models\User;
 use App\Application\Commands\Bus\CommandBus;
 use App\Application\Commands\Strategy\GenerateStrategyCommand;
 
-Route::get('/welcome', function () {
-    return view('welcome');
-});
-
 // Local-only perf-testing routes. Gated twice on purpose: the environment
 // check below keeps them out of the route table entirely in production, and
 // each closure re-checks at request time in case route caching ever papers

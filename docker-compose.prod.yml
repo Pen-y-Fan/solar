@@ -55,6 +55,15 @@ services:
       - ./storage/app/backups:/var/www/html/storage/app/backups
     networks:
       - edge
+    # Public resolvers, because docker/production/firewall blocks the home
+    # network, including the router's DNS.
+    dns: [1.1.1.1, 1.0.0.1]
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    memswap_limit: 1g
+    pids_limit: 200
     healthcheck:
       test: ['CMD', 'wget', '-qO-', 'http://127.0.0.1:8080/up']
       interval: 15s
@@ -72,7 +81,7 @@ services:
   # fails for others, with the app itself healthy — check for stray
   # connectors BEFORE suspecting DNS, ISPs, or Cloudflare's routing:
   #   docker run --rm --user "$(id -u):$(id -g)" -e HOME=/config \
-  #     -v ./.cloudflared:/config/.cloudflared cloudflare/cloudflared:2026.12.0 \
+  #     -v ./.cloudflared:/config/.cloudflared cloudflare/cloudflared:2026.12.2 \
   #     tunnel info solar
   # There must be exactly ONE connector listed. A second one means another
   # cloudflared is serving this same tunnel; Cloudflare load-balances across
@@ -84,7 +93,7 @@ services:
   # every request routed to it with "lookup app on 1.1.1.1:53: no such host".
   # Fix is just `docker rm -f <container>`; the edge deregisters within ~20s.
   cloudflared:
-    image: cloudflare/cloudflared:2026.12.0
+    image: cloudflare/cloudflared:2026.12.2
     restart: unless-stopped
     user: '${WWWUSER:-1000}:${WWWGROUP:-1000}'
     command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
@@ -95,9 +104,19 @@ services:
         condition: service_healthy
     networks:
       - edge
+    dns: [1.1.1.1, 1.0.0.1]
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    memswap_limit: 256m
+    pids_limit: 100
     # No "ports:" — cloudflared makes an OUTBOUND connection to Cloudflare's
     # edge; it does not listen for inbound internet traffic on this host.
 
 networks:
   edge:
     driver: bridge
+    # Fixed name, so docker/production/firewall can match this network.
+    driver_opts:
+      com.docker.network.bridge.name: br-solar

@@ -209,3 +209,19 @@ Application, nginx, and php-fpm logs all go to stdout/stderr, viewable with:
 ```bash
 docker compose -f docker-compose.prod.yml logs -f app
 ```
+
+## Keep the containers off the home network (optional, recommended)
+
+`firewall/solar-firewall.sh` stops the Solar containers reaching this host, its other containers and the home
+network. They can still reach the internet and each other. It matches the fixed network name `br-solar` set in
+`docker-compose.prod.yml`, and changes nothing for other containers.
+
+```bash
+sudo install -m 755 docker/production/firewall/solar-firewall.sh /usr/local/sbin/solar-firewall
+sudo install -m 644 docker/production/firewall/solar-firewall.service /etc/systemd/system/solar-firewall.service
+sudo systemctl daemon-reload
+sudo systemctl enable --now solar-firewall
+sudo solar-firewall status
+```
+
+To undo it: `sudo systemctl disable --now solar-firewall`.
