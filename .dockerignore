@@ -9,3 +9,6 @@ database/database.sqlite
 .env
 .env.*
 !.env.example
+.cloudflared
+storage/app/backups
+database/*.sqlite*
