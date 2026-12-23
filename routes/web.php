@@ -44,7 +44,7 @@ if (app()->environment(['local', 'testing'])) {
 
     // Local-only endpoint to trigger Strategy Generation via CQRS (for performance tests)
     // CSRF is disabled for this route to simplify k6 POSTs in local-only perf runs.
-    Route::withoutMiddleware([\Illuminate\Foundation\Http\Middleware\VerifyCsrfToken::class])
+    Route::withoutMiddleware([\Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class])
         ->post('/_perf/generate-strategy', function () {
             if (! app()->environment(['local', 'testing'])) {
                 abort(403);
