@@ -19,6 +19,3 @@ parameters:
     checkModelProperties: true
     checkPhpDocMissingReturn: true
 
-    # Ignore errors from Laravel magic methods
-    ignoreErrors:
-        - '#Call to an undefined method Illuminate\\Testing\\TestResponse::(assertCanSeeTableRecords|fillForm|assertFormSet|assertSet|assertNotified|assertSuccessful|assertHasNoErrors|assertVisible|assertTableActionVisible|assertTableActionHidden|assertCanNotSeeTableRecords|assertTableColumnExists|assertTableColumnStateSet|assertCount|assertSet|assertSee|assertDispatched|assertStatus)\(\)#'

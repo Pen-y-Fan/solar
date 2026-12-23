@@ -10,6 +10,6 @@
         "chartjs-plugin-annotation": "^1.4.0",
         "chartjs-plugin-zoom": "^2.2.0",
         "laravel-vite-plugin": "^2.0.1",
-        "vite": "^7.2.4"
+        "vite": "^7.3.8"
     }
 }

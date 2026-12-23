@@ -16,7 +16,7 @@
         "barryvdh/laravel-ide-helper": "^3.1",
         "fakerphp/faker": "^1.23",
         "larastan/larastan": "^3.6.0",
-        "laravel/boost": "^1.1",
+        "laravel/boost": "^2.0",
         "laravel/pint": "^1.13",
         "laravel/sail": "^1.53.0",
         "mockery/mockery": "^1.6",
