@@ -59,15 +59,13 @@ final class SolcastAllowanceIntegrationTest extends TestCase
         ]);
 
         // Stub actions to succeed
-        $this->app->instance(ForecastAction::class, new class extends ForecastAction
-        {
+        $this->app->instance(ForecastAction::class, new class () extends ForecastAction {
             public function execute(): ActionResult
             {
                 return ActionResult::success();
             }
         });
-        $this->app->instance(ActualForecastAction::class, new class extends ActualForecastAction
-        {
+        $this->app->instance(ActualForecastAction::class, new class () extends ActualForecastAction {
             public function execute(): ActionResult
             {
                 return ActionResult::success();
@@ -99,8 +97,7 @@ final class SolcastAllowanceIntegrationTest extends TestCase
             'solcast.allowance.forecast_min_interval' => 'PT4H',
         ]);
 
-        $this->app->instance(ForecastAction::class, new class extends ForecastAction
-        {
+        $this->app->instance(ForecastAction::class, new class () extends ForecastAction {
             public function execute(): ActionResult
             {
                 return ActionResult::success();
@@ -133,8 +130,7 @@ final class SolcastAllowanceIntegrationTest extends TestCase
         ]);
 
         // First attempt returns a 429-like failure message to trigger backoff
-        $this->app->instance(ForecastAction::class, new class extends ForecastAction
-        {
+        $this->app->instance(ForecastAction::class, new class () extends ForecastAction {
             public function execute(): ActionResult
             {
                 return ActionResult::failure('HTTP 429 rate limit');
@@ -148,8 +144,7 @@ final class SolcastAllowanceIntegrationTest extends TestCase
         $this->assertFalse($r1->isSuccess());
 
         // Swap to success action but attempts should be skipped due to backoff
-        $this->app->instance(ForecastAction::class, new class extends ForecastAction
-        {
+        $this->app->instance(ForecastAction::class, new class () extends ForecastAction {
             public function execute(): ActionResult
             {
                 return ActionResult::success();
@@ -176,8 +171,7 @@ final class SolcastAllowanceIntegrationTest extends TestCase
             'solcast.allowance.reset_tz' => 'UTC',
         ]);
 
-        $this->app->instance(ForecastAction::class, new class extends ForecastAction
-        {
+        $this->app->instance(ForecastAction::class, new class () extends ForecastAction {
             public function execute(): ActionResult
             {
                 return ActionResult::success();

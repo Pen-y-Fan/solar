@@ -58,7 +58,7 @@ final readonly class CalculateBatteryCommandHandler implements CommandHandler
             $ledger = $this->openLedger($prevBattery, $previousStrategy?->battery_average_cost, $strategies);
 
             foreach ($strategies as $strategy) {
-                $ledger = $this->calculateForStrategy($strategy, !$command->simulate, $ledger);
+                $ledger = $this->calculateForStrategy($strategy, ! $command->simulate, $ledger);
                 $count++;
             }
 
@@ -67,19 +67,20 @@ final readonly class CalculateBatteryCommandHandler implements CommandHandler
 
                 return ActionResult::success(
                     null,
-                    sprintf("Simulated battery calculation for %s strategy rows", $count)
+                    sprintf('Simulated battery calculation for %s strategy rows', $count)
                 );
             }
 
             $updates = $strategies->map(function (Strategy $strategy): array {
                 return [
-                    'id'                        => $strategy->id,
-                    'battery_percentage1'       => $strategy->battery_percentage1,
-                    'battery_charge_amount'     => $strategy->battery_charge_amount,
+                    'id' => $strategy->id,
+                    'battery_percentage1' => $strategy->battery_percentage1,
+                    'battery_charge_amount' => $strategy->battery_charge_amount,
                     'battery_percentage_manual' => $strategy->battery_percentage_manual,
-                    'battery_average_cost'      => $strategy->battery_average_cost,
-                    'import_amount'             => $strategy->import_amount,
-                    'export_amount'             => $strategy->export_amount,
+                    'battery_average_cost' => $strategy->battery_average_cost,
+                    'battery_discharge_cost' => $strategy->battery_discharge_cost,
+                    'import_amount' => $strategy->import_amount,
+                    'export_amount' => $strategy->export_amount,
                 ];
             })->all();
 
@@ -91,20 +92,20 @@ final readonly class CalculateBatteryCommandHandler implements CommandHandler
                     'battery_charge_amount',
                     'battery_percentage_manual',
                     'battery_average_cost',
+                    'battery_discharge_cost',
                     'import_amount',
                     'export_amount',
                 ]
             );
 
-
             CalculateBatteryCommandHandler::logExecutionTime($startedAt, $count, $command);
 
-            return ActionResult::success(null, sprintf("Calculated battery for %s strategy rows", $count));
+            return ActionResult::success(null, sprintf('Calculated battery for %s strategy rows', $count));
         } catch (Throwable $e) {
-            $ms = (int)((microtime(true) - $startedAt) * 1000);
+            $ms = (int) ((microtime(true) - $startedAt) * 1000);
             Log::warning('CalculateBatteryCommand failed', [
                 'exception' => $e->getMessage(),
-                'ms'        => $ms,
+                'ms' => $ms,
             ]);
 
             return ActionResult::failure('Battery calculation failed: ' . $e->getMessage());
@@ -136,7 +137,7 @@ final readonly class CalculateBatteryCommandHandler implements CommandHandler
     private function calculateForStrategy(Strategy $strategy, bool $persist, ?BatteryLedger $ledger): ?BatteryLedger
     {
         $consumption = $strategy->getConsumptionDataValueObject()->manual ?? 0.0;
-        $pvEstimate = (float)(optional($strategy->forecast)->pv_estimate ?? 0.0);
+        $pvEstimate = (float) (optional($strategy->forecast)->pv_estimate ?? 0.0);
         $charging = $strategy->strategy_manual ?? false;
 
         $result = $this->calculator
@@ -145,18 +146,24 @@ final readonly class CalculateBatteryCommandHandler implements CommandHandler
             ->estimatePVkWh($pvEstimate)
             ->calculate();
 
-        $ledger = $ledger === null ? null : $this->ledgerService->applySlot(
-            $ledger,
-            $strategy->period,
-            $strategy->import_value_inc_vat,
-            $result,
-        )->ledger;
+        $dischargeCost = null;
+        if ($ledger !== null) {
+            $ledgerEntry = $this->ledgerService->applySlot(
+                $ledger,
+                $strategy->period,
+                $strategy->import_value_inc_vat,
+                $result,
+            );
+            $ledger = $ledgerEntry->ledger;
+            $dischargeCost = $ledgerEntry->dischargeCostPence;
+        }
 
         if ($persist) {
             $strategy->battery_percentage1 = $result->batteryPercentage;
             $strategy->battery_charge_amount = $result->chargeAmount;
             $strategy->battery_percentage_manual = $result->batteryPercentage;
             $strategy->battery_average_cost = $ledger?->averageCostPence;
+            $strategy->battery_discharge_cost = $dischargeCost;
             $strategy->import_amount = $result->importAmount;
             $strategy->export_amount = $result->exportAmount;
         }
@@ -166,11 +173,11 @@ final readonly class CalculateBatteryCommandHandler implements CommandHandler
 
     protected static function logExecutionTime($startedAt, int $count, CalculateBatteryCommand $command): void
     {
-        $ms = (int)((microtime(true) - $startedAt) * 1000);
+        $ms = (int) ((microtime(true) - $startedAt) * 1000);
         Log::info('CalculateBatteryCommand finished', [
-            'success'  => true,
-            'ms'       => $ms,
-            'count'    => $count,
+            'success' => true,
+            'ms' => $ms,
+            'count' => $count,
             'simulate' => $command->simulate,
         ]);
     }

@@ -12,6 +12,7 @@ final readonly class BatteryCalculationResult
      * @param  float  $pvChargeAmount  kWh charged into the battery from PV.
      * @param  float  $dischargeAmount  kWh taken out of the battery.
      * @param  float|null  $averageStorageCost  Closing average cost of stored energy in pence per kWh.
+     * @param  float|null  $dischargeCostPence  Valuation of discharged energy in pence, including efficiency.
      */
     public function __construct(
         public int $batteryPercentage,
@@ -21,10 +22,11 @@ final readonly class BatteryCalculationResult
         public float $pvChargeAmount = 0.0,
         public float $dischargeAmount = 0.0,
         public ?float $averageStorageCost = null,
+        public ?float $dischargeCostPence = null,
     ) {
     }
 
-    public function withAverageStorageCost(float $averageStorageCost): self
+    public function withAverageStorageCost(float $averageStorageCost, ?float $dischargeCostPence = null): self
     {
         return new self(
             $this->batteryPercentage,
@@ -34,6 +36,7 @@ final readonly class BatteryCalculationResult
             $this->pvChargeAmount,
             $this->dischargeAmount,
             $averageStorageCost,
+            $dischargeCostPence,
         );
     }
 }

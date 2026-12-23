@@ -5,7 +5,6 @@ namespace Tests\Feature\Filament;
 use App\Domain\Forecasting\Models\Forecast;
 use App\Domain\User\Models\User;
 use App\Filament\Resources\ForecastResource;
-use Filament\Actions\DeleteAction;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;

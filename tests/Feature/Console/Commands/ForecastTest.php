@@ -23,7 +23,7 @@ class ForecastTest extends TestCase
         // Mock Solcast configuration to provide required API credentials
         config([
             'solcast.api_key' => 'test-api-key',
-            'solcast.resource_id' => 'test-resource-id'
+            'solcast.resource_id' => 'test-resource-id',
         ]);
 
         Http::fake([
@@ -98,6 +98,31 @@ class ForecastTest extends TestCase
             $this->assertTrue($event->withoutOverlapping);
             $this->assertStringNotContainsString('--force', (string) $event->command);
         }
+    }
+
+    public function testInverterAndStrategyJobsAreScheduledAfterTheirInputs(): void
+    {
+        $events = collect(app(Schedule::class)->events());
+        $inverterEvents = $events->filter(
+            static fn (Event $event): bool => str_contains((string) $event->command, 'solis:inverter-data'),
+        );
+        $strategyEvent = $events->first(
+            static fn (Event $event): bool => str_contains((string) $event->command, 'app:generate-strategy'),
+        );
+
+        $this->assertSame(
+            ['0 1 * * *', '30 16 * * *'],
+            $inverterEvents->map(static fn (Event $event): string => $event->expression)->values()->all(),
+        );
+        foreach ($inverterEvents as $event) {
+            $this->assertSame('Europe/London', $event->timezone);
+            $this->assertTrue($event->withoutOverlapping);
+        }
+
+        $this->assertNotNull($strategyEvent);
+        $this->assertSame('35 16 * * *', $strategyEvent->expression);
+        $this->assertSame('UTC', $strategyEvent->timezone);
+        $this->assertTrue($strategyEvent->withoutOverlapping);
     }
 
     public function testScheduledRunsStayWithinTheAllowanceAndMinimumIntervals(): void

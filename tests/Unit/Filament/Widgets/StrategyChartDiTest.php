@@ -24,28 +24,30 @@ final class StrategyChartDiTest extends TestCase
         // Prepare a fake query object (cannot mock final classes easily)
         $returnSeries = collect([
             [
-                'period_end'               => CarbonImmutable::parse('2025-01-01 00:30', 'UTC'),
-                'import'                   => 1.0,
-                'export'                   => 0.5,
-                'acc_cost'                 => 0.10,
+                'period_end' => CarbonImmutable::parse('2025-01-01 00:30', 'UTC'),
+                'import' => 1.0,
+                'export' => 0.5,
+                'acc_cost' => 0.10,
                 'import_accumulative_cost' => 0.10,
                 'export_accumulative_cost' => 0.00,
-                'import_cost'              => 1.0,
-                'export_cost'              => 0.00,
-                'battery_percent'          => 50,
-                'charging'                 => false,
+                'import_cost' => 1.0,
+                'export_cost' => 0.00,
+                'battery_discharge_cost' => 0.0,
+                'battery_percent' => 50,
+                'charging' => false,
             ],
             [
-                'period_end'               => CarbonImmutable::parse('2025-01-01 01:00', 'UTC'),
-                'import'                   => 0.0,
-                'export'                   => 0.8,
-                'acc_cost'                 => 0.05,
+                'period_end' => CarbonImmutable::parse('2025-01-01 01:00', 'UTC'),
+                'import' => 0.0,
+                'export' => 0.8,
+                'acc_cost' => 0.05,
                 'import_accumulative_cost' => 0.10,
                 'export_accumulative_cost' => 0.05,
-                'import_cost'              => 1.0,
-                'export_cost'              => 0.00,
-                'battery_percent'          => 55,
-                'charging'                 => true,
+                'import_cost' => 1.0,
+                'export_cost' => 0.00,
+                'battery_discharge_cost' => 0.0,
+                'battery_percent' => 55,
+                'charging' => true,
             ],
         ]);
 
@@ -62,8 +64,8 @@ final class StrategyChartDiTest extends TestCase
         // Basic assertions on structure based on our mocked query data
         $this->assertArrayHasKey('datasets', $data);
         $this->assertArrayHasKey('labels', $data);
-        // 6 datasets expected: Import, Export, Acc. Cost, Acc. import cost, Acc. export cost, Battery
-        $this->assertCount(6, $data['datasets']);
+        // 7 datasets expected: Import, Export, discharge value, Acc. Cost, Acc. import, Acc. export, Battery
+        $this->assertCount(7, $data['datasets']);
         $this->assertCount(2, $data['labels']);
     }
 }

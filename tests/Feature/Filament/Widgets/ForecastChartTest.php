@@ -10,7 +10,6 @@ use App\Domain\Energy\Models\Inverter;
 use App\Domain\Forecasting\Models\Forecast;
 use App\Domain\User\Models\User;
 use Illuminate\Foundation\Testing\DatabaseMigrations;
-use Livewire\Livewire;
 use Tests\TestCase;
 use Tests\Unit\Filament\Widgets\ForecastChartTestWidget;
 

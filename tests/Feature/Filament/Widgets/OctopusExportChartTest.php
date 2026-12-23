@@ -31,7 +31,7 @@ final class OctopusExportChartTest extends TestCase
         $this->actingAs($this->user);
 
         // Bind a fake action to avoid any external calls if invoked
-        $fakeAction = new class {
+        $fakeAction = new class () {
             public function execute(): ActionResult
             {
                 return ActionResult::success([], 'ok');

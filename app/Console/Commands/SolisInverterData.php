@@ -14,7 +14,8 @@ class SolisInverterData extends Command
      *
      * @var string
      */
-    protected $signature = 'solis:inverter-data {date? : Date in YYYY-MM-DD format, defaults to yesterday}';
+    protected $signature = 'solis:inverter-data {date? : Date in YYYY-MM-DD format, defaults to yesterday}'
+        . ' {--today : Fetch today in Europe/London}';
 
     /**
      * The console command description.
@@ -28,7 +29,10 @@ class SolisInverterData extends Command
      */
     public function handle(CommandBus $bus): int
     {
-        $date = $this->argument('date') ?? Carbon::yesterday()->format('Y-m-d');
+        $date = $this->argument('date')
+            ?? ($this->option('today')
+                ? Carbon::today('Europe/London')->format('Y-m-d')
+                : Carbon::yesterday('Europe/London')->format('Y-m-d'));
 
         $bus->dispatch(new GetInverterDayDataCommand($date));
 

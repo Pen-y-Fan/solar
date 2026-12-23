@@ -80,7 +80,7 @@ readonly class SolisInverterDayDataAction
         }
 
         // Sort by timeStr
-        usort($apiData, fn($a, $b) => strcmp($a['timeStr'] ?? '', $b['timeStr'] ?? ''));
+        usort($apiData, fn ($a, $b) => strcmp($a['timeStr'] ?? '', $b['timeStr'] ?? ''));
 
         // Group into 30-minute buckets and keep only the first point for each bucket
         $buckets = [];

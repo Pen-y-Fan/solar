@@ -245,7 +245,7 @@ class ForecastChart extends ChartWidget
             $estimatePV = match ($this->filter) {
                 'yesterday10', 'today10', 'tomorrow10', => $forecast->pv_estimate10 / 2,
                 'yesterday90', 'today90', 'tomorrow90' => $forecast->pv_estimate90 / 2,
-                 default => $forecast->pv_estimate / 2,
+                default => $forecast->pv_estimate / 2,
             };
 
             $estimatedBatteryRequired = $estimatePV - $averageConsumption;

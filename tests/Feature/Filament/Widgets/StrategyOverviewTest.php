@@ -78,6 +78,6 @@ final class StrategyOverviewTest extends TestCase
             ->test(ListStrategies::class)
             ->assertSuccessful()
             // We can't easily capture widget output, but ensure the page renders which includes the widget
-            ;
+        ;
     }
 }

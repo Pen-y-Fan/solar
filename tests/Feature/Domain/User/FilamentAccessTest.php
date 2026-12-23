@@ -14,7 +14,7 @@ class FilamentAccessTest extends TestCase
     public function testUserCanAccessFilamentInProductionWithProperInterface(): void
     {
         // Force environment to production
-        App::detectEnvironment(fn() => 'production');
+        App::detectEnvironment(fn () => 'production');
         $this->assertEquals('production', App::environment());
 
         $user = User::factory()->withAppAuthentication()->create();
@@ -29,7 +29,7 @@ class FilamentAccessTest extends TestCase
     public function testUserCanAccessFilamentInLocal(): void
     {
         // Force environment to local
-        App::detectEnvironment(fn() => 'local');
+        App::detectEnvironment(fn () => 'local');
         $this->assertEquals('local', App::environment());
 
         $user = User::factory()->withAppAuthentication()->create();

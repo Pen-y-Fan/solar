@@ -52,7 +52,7 @@ class InverterResource extends Resource
                         return $query
                             ->when(
                                 $data['date'],
-                                fn(Builder $query, $date): Builder => $query->whereDate('period', '=', $date),
+                                fn (Builder $query, $date): Builder => $query->whereDate('period', '=', $date),
                             );
                     }),
             ]);

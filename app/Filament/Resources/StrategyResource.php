@@ -2,22 +2,26 @@
 
 namespace App\Filament\Resources;
 
+use App\Application\Commands\Bus\CommandBus;
+use App\Application\Commands\Strategy\SetManualStrategyCommand;
 use App\Domain\Strategy\Actions\CalculateBatteryAction;
+use App\Domain\Strategy\Enums\ManualStrategyOption;
 use App\Domain\Strategy\Helpers\DateUtils;
+use App\Domain\Strategy\Models\Strategy;
 use App\Filament\Resources\StrategyResource\Action\GenerateAction;
 use App\Filament\Resources\StrategyResource\Pages;
 use App\Filament\Resources\StrategyResource\Widgets\CostChart;
 use App\Filament\Resources\StrategyResource\Widgets\ElectricImportExportChart;
 use App\Filament\Resources\StrategyResource\Widgets\StrategyChart;
-use App\Domain\Strategy\Models\Strategy;
 use BackedEnum;
 use Carbon\CarbonPeriod;
 use Carbon\Exceptions\InvalidFormatException;
 use Exception;
 use Filament\Actions;
 use Filament\Forms;
-use Filament\Schemas\Schema;
+use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Schema;
 use Filament\Tables;
 use Filament\Tables\Columns\Summarizers\Average;
 use Filament\Tables\Columns\Summarizers\Range;
@@ -32,7 +36,7 @@ class StrategyResource extends Resource
 {
     protected static ?string $model = Strategy::class;
 
-    protected static string | BackedEnum | null $navigationIcon = 'heroicon-o-puzzle-piece';
+    protected static string|BackedEnum|null $navigationIcon = 'heroicon-o-puzzle-piece';
 
     public static function form(Schema $schema): Schema
     {
@@ -116,7 +120,7 @@ class StrategyResource extends Resource
                 Tables\Columns\TextColumn::make('period')
                     ->label('Date time')
                     ->dateTime(format: 'd M H:i', timezone: 'Europe/London')
-                    ->description(fn($record) => $record->period->clone()->setTimezone('Europe/London')->format('P')
+                    ->description(fn ($record) => $record->period->clone()->setTimezone('Europe/London')->format('P')
                     !== $record->period->clone()->setTimezone('UTC')->format('P')
                         ? sprintf('(%s UTC)', $record->period->clone()->setTimezone('UTC')->format('d M H:i'))
                         : null)
@@ -129,8 +133,8 @@ class StrategyResource extends Resource
 
                 Tables\Columns\TextColumn::make('battery_charge_amount')
                     ->label('Bat.charge')
-                    ->description(fn($record) => $record->battery_charge_amount * $record->import_value_inc_vat)
-                    ->tooltip(fn($record) => $record->getBatteryStateValueObject()->isCharging()
+                    ->description(fn ($record) => $record->battery_charge_amount * $record->import_value_inc_vat)
+                    ->tooltip(fn ($record) => $record->getBatteryStateValueObject()->isCharging()
                         ? 'Battery is charging'
                         : 'Battery is discharging')
                     ->numeric(2)
@@ -150,13 +154,13 @@ class StrategyResource extends Resource
 
                 Tables\Columns\TextColumn::make('import_amount')
                     ->label('Import')
-                    ->description(fn($record) => $record->import_amount * $record->import_value_inc_vat)
+                    ->description(fn ($record) => $record->import_amount * $record->import_value_inc_vat)
                     ->numeric(2)
                     ->summarize(Sum::make()),
 
                 Tables\Columns\TextColumn::make('export_amount')
                     ->label('Export')
-                    ->description(fn($record) => $record->export_amount * $record->export_value_inc_vat)
+                    ->description(fn ($record) => $record->export_amount * $record->export_value_inc_vat)
                     ->numeric(2)
                     ->summarize(Sum::make()),
 
@@ -195,14 +199,14 @@ class StrategyResource extends Resource
                 Tables\Columns\TextColumn::make('best_estimate')
                     ->label('Best Estimate')
                     ->tooltip('Best consumption estimate (prioritizes manual, then last week, then average)')
-                    ->getStateUsing(fn($record) => $record->getConsumptionDataValueObject()->getBestEstimate())
+                    ->getStateUsing(fn ($record) => $record->getConsumptionDataValueObject()->getBestEstimate())
                     ->numeric(2)
                     ->toggleable(),
 
                 Tables\Columns\TextColumn::make('consumption_last_week_cost')
                     ->label('Last Week Cost')
                     ->tooltip('Cost of last week\'s consumption')
-                    ->getStateUsing(fn($record) => $record->getCostDataValueObject()->consumptionLastWeekCost)
+                    ->getStateUsing(fn ($record) => $record->getCostDataValueObject()->consumptionLastWeekCost)
                     ->numeric(2)
                     ->toggleable()
                     ->summarize(Sum::make()),
@@ -210,7 +214,7 @@ class StrategyResource extends Resource
                 Tables\Columns\TextColumn::make('consumption_average_cost')
                     ->label('Avg Cost')
                     ->tooltip('Cost of average consumption')
-                    ->getStateUsing(fn($record) => $record->getCostDataValueObject()->consumptionAverageCost)
+                    ->getStateUsing(fn ($record) => $record->getCostDataValueObject()->consumptionAverageCost)
                     ->numeric(2)
                     ->toggleable(isToggledHiddenByDefault: true)
                     ->summarize([Sum::make(), Range::make()]),
@@ -218,14 +222,14 @@ class StrategyResource extends Resource
                 Tables\Columns\TextColumn::make('best_consumption_cost')
                     ->label('Best Cost Est.')
                     ->tooltip('Best consumption cost estimate (prioritizes last week, then average)')
-                    ->getStateUsing(fn($record) => $record->getCostDataValueObject()->getBestConsumptionCostEstimate())
+                    ->getStateUsing(fn ($record) => $record->getCostDataValueObject()->getBestConsumptionCostEstimate())
                     ->numeric(2)
                     ->toggleable(),
 
                 Tables\Columns\TextColumn::make('net_cost')
                     ->label('Net Cost')
                     ->tooltip('Net cost (import cost minus export value)')
-                    ->getStateUsing(fn($record) => $record->getCostDataValueObject()->getNetCost())
+                    ->getStateUsing(fn ($record) => $record->getCostDataValueObject()->getNetCost())
                     ->numeric(2)
                     ->toggleable(),
 
@@ -238,7 +242,7 @@ class StrategyResource extends Resource
 
                 Tables\Columns\TextColumn::make('import_value_inc_vat')
                     ->label('Import')
-                    ->getStateUsing(fn($record) => $record->getCostDataValueObject()->importValueIncVat)
+                    ->getStateUsing(fn ($record) => $record->getCostDataValueObject()->importValueIncVat)
                     ->numeric(2)
                     ->sortable()
                     ->toggleable()
@@ -246,7 +250,7 @@ class StrategyResource extends Resource
 
                 Tables\Columns\TextColumn::make('export_value_inc_vat')
                     ->label('Export')
-                    ->getStateUsing(fn($record) => $record->getCostDataValueObject()->exportValueIncVat)
+                    ->getStateUsing(fn ($record) => $record->getCostDataValueObject()->exportValueIncVat)
                     ->numeric(2)
                     ->toggleable()
                     ->summarize([Average::make(), Range::make()]),
@@ -280,7 +284,7 @@ class StrategyResource extends Resource
                         }
                     })
                     ->default(
-                        fn() => now('Europe/London') < now('Europe/London')->setTime(16, 0)
+                        fn () => now('Europe/London') < now('Europe/London')->setTime(16, 0)
                             ? now('Europe/London')->format('Y-m-d')
                             : now('Europe/London')->addDay()->format('Y-m-d')
                     ),
@@ -290,13 +294,17 @@ class StrategyResource extends Resource
                     ->visible(fn (HasTable $livewire) => $livewire->getAllTableRecordsCount() < 20),
                 CalculateBatteryAction::make()
                     ->visible(fn (HasTable $livewire) => $livewire->getAllTableRecordsCount() >= 20),
+                self::manualStrategyOptionAction(ManualStrategyOption::Strategy1, 'Strategy 1'),
+                self::manualStrategyOptionAction(ManualStrategyOption::Strategy2, 'Strategy 2'),
+                self::manualStrategyOptionAction(ManualStrategyOption::DischargeBattery, 'Discharge Battery'),
+                self::manualStrategyOptionAction(ManualStrategyOption::ChargeBattery, 'Charge Battery'),
             ])
             ->recordActions([
-                Actions\EditAction::make()
+                Actions\EditAction::make(),
             ])
             ->toolbarActions([
                 Actions\BulkActionGroup::make([
-                    Actions\DeleteBulkAction::make()
+                    Actions\DeleteBulkAction::make(),
                 ]),
             ]);
     }
@@ -313,7 +321,7 @@ class StrategyResource extends Resource
         return [
             StrategyChart::class,
             CostChart::class,
-            ElectricImportExportChart::class
+            ElectricImportExportChart::class,
         ];
     }
 
@@ -321,7 +329,7 @@ class StrategyResource extends Resource
     {
         return [
             'index' => Pages\ListStrategies::route('/'),
-            'edit'  => Pages\EditStrategy::route('/{record}/edit'),
+            'edit' => Pages\EditStrategy::route('/{record}/edit'),
         ];
     }
 
@@ -344,5 +352,41 @@ class StrategyResource extends Resource
         }
 
         return $options;
+    }
+
+    private static function manualStrategyOptionAction(ManualStrategyOption $option, string $label): Actions\Action
+    {
+        return Actions\Action::make('manual-' . $option->value)
+            ->label($label)
+            ->color('gray')
+            ->visible(fn (HasTable $livewire): bool => $livewire->getAllTableRecordsCount() >= 20)
+            ->action(function (Table $table) use ($option, $label): void {
+                $periodState = $table->getFilter('period')->getState();
+                $selectedDate = $periodState['value'] ?? null;
+                $date = is_string($selectedDate) && $selectedDate !== ''
+                    ? $selectedDate
+                    : self::defaultStrategyDate();
+
+                /** @var CommandBus $bus */
+                $bus = app(CommandBus::class);
+                $result = $bus->dispatch(new SetManualStrategyCommand($option, $date));
+
+                $notification = Notification::make()->title($result->getMessage() ?? $label . ' failed');
+                if ($result->isSuccess()) {
+                    $notification->success()->send();
+                } else {
+                    $notification->danger()->send();
+                }
+            });
+    }
+
+    private static function defaultStrategyDate(): string
+    {
+        $now = now('Europe/London');
+        if ($now->greaterThanOrEqualTo($now->copy()->setTime(16, 0))) {
+            $now->addDay();
+        }
+
+        return $now->format('Y-m-d');
     }
 }

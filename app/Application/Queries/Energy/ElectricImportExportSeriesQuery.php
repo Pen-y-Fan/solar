@@ -60,17 +60,17 @@ final class ElectricImportExportSeriesQuery
         $result = [];
         foreach ($data as $exportItem) {
             $exportValueIncVat = (float)(
-            $exportItem->strategy
+                $exportItem->strategy
                 ? ($exportItem->strategy->export_value_inc_vat ?? 0)
                 : 0
             );
             $importValueIncVat = (float)(
-            $exportItem->importCost
+                $exportItem->importCost
                 ? ($exportItem->importCost->value_inc_vat ?? 0)
                 : 0
             );
             $importConsumption = (float)(
-            $exportItem->octopusImport
+                $exportItem->octopusImport
                 ? ($exportItem->octopusImport->consumption ?? 0)
                 : 0
             );

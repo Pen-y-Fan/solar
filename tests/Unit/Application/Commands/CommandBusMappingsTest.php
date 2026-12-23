@@ -25,6 +25,9 @@ use App\Application\Commands\Strategy\GenerateStrategyCommand;
 use App\Application\Commands\Strategy\GenerateStrategyCommandHandler;
 use App\Application\Commands\Strategy\RecalculateStrategyCostsCommand;
 use App\Application\Commands\Strategy\RecalculateStrategyCostsCommandHandler;
+use App\Application\Commands\Strategy\SetManualStrategyCommand;
+use App\Application\Commands\Strategy\SetManualStrategyCommandHandler;
+use App\Domain\Strategy\Enums\ManualStrategyOption;
 use App\Support\Actions\ActionResult;
 use Tests\TestCase;
 
@@ -34,8 +37,7 @@ final class CommandBusMappingsTest extends TestCase
     {
         // Bind lightweight fake handler instances for each handler class the AppServiceProvider registers.
         // This ensures dispatch works without invoking heavy domain logic, while verifying the mapping wiring.
-        $fakeHandler = new class implements CommandHandler
-        {
+        $fakeHandler = new class () implements CommandHandler {
             public function handle(Command $command): ActionResult
             {
                 return ActionResult::success();
@@ -50,6 +52,7 @@ final class CommandBusMappingsTest extends TestCase
         $this->app->instance(RefreshOctopusTariffsCommandHandler::class, $fakeHandler);
         $this->app->instance(RefreshForecastsCommandHandler::class, $fakeHandler);
         $this->app->instance(RecalculateStrategyCostsCommandHandler::class, $fakeHandler);
+        $this->app->instance(SetManualStrategyCommandHandler::class, $fakeHandler);
         $this->app->instance(RequestSolcastForecastHandler::class, $fakeHandler);
         $this->app->instance(RequestSolcastActualHandler::class, $fakeHandler);
 
@@ -67,6 +70,7 @@ final class CommandBusMappingsTest extends TestCase
         $result7 = $bus->dispatch(new RecalculateStrategyCostsCommand());
         $result8 = $bus->dispatch(new RequestSolcastForecast());
         $result9 = $bus->dispatch(new RequestSolcastActual());
+        $result10 = $bus->dispatch(new SetManualStrategyCommand(ManualStrategyOption::Strategy1, '2026-12-13'));
 
         $this->assertInstanceOf(ActionResult::class, $result1);
         $this->assertInstanceOf(ActionResult::class, $result2);
@@ -83,5 +87,6 @@ final class CommandBusMappingsTest extends TestCase
         $this->assertTrue($result7->isSuccess());
         $this->assertTrue($result8->isSuccess());
         $this->assertTrue($result9->isSuccess());
+        $this->assertTrue($result10->isSuccess());
     }
 }

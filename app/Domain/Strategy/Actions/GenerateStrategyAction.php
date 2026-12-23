@@ -16,7 +16,6 @@ use App\Domain\Strategy\Services\StrategyCostCalculator;
 use App\Support\Actions\ActionResult;
 use App\Support\Actions\Contracts\ActionInterface;
 use Carbon\CarbonInterface;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -30,33 +29,50 @@ class GenerateStrategyAction implements ActionInterface
     public const string MISSING_RATES = 'missing_rates';
 
     public ?string $filter = 'today';
+
     public array $errors = [];
+
     /**
      * @var Collection<Strategy>|null
      */
     public ?Collection $baseStrategy = null;
+
     public ?Collection $forecastData = null;
+
     public ?float $baselineCost = null;
+
     public ?float $baselineComparisonCost = null;
+
     public ?int $baselineEndBattery = null;
+
     public bool $baselineValid = false;
+
     /**
      * @var Collection<BatteryCalculationResult>|null
      */
     public ?Collection $baselineBatteryResults = null;
 
     public ?float $optimizedCost = null;
+
     public ?float $optimizedComparisonCost = null;
+
     public ?float $optimizedEndBattery = null;
+
     public bool $optimizedValid = false;
+
     /**
      * @var Collection<BatteryCalculationResult>|null
      */
     public ?Collection $optimizedBatteryResults = null;
+
     public bool $usedFallbackBatteryValuation = false;
+
     private bool $ratesMissing = false;
+
     private int $startBatteryPercentage = 100;
+
     private ?float $startBatteryAverageCost = null;
+
     private float $baseStrategyThreshold = 0.0;
 
     public function __construct(
@@ -68,14 +84,16 @@ class GenerateStrategyAction implements ActionInterface
     {
         try {
             $ok = $this->generate();
+
             return $ok
                 ? ActionResult::success(
                     null,
                     sprintf(
-                        '%d strategies generated. Strategy 1 will cost £%.2f. Strategy 2 will cost £%.2f%s',
+                        '%d strategies generated. Strategy 1 will cost £%.2f. Strategy 2 will cost £%.2f '
+                        . '(including 20%% battery efficiency cost)%s',
                         count($this->baseStrategy ?? []),
-                        $this->baselineCost / 100,
-                        $this->optimizedCost / 100,
+                        ($this->optimizedComparisonCost ?? $this->optimizedCost) / 100,
+                        ($this->baselineComparisonCost ?? $this->baselineCost) / 100,
                         $this->usedFallbackBatteryValuation
                             ? '. Battery storage cost was initialised from the Flux rate'
                                 . ' because the previous cycle has no stored value'
@@ -89,6 +107,7 @@ class GenerateStrategyAction implements ActionInterface
         } catch (Throwable $e) {
             Log::warning('GenerateStrategyAction failed', ['exception' => $e->getMessage()]);
             $this->errors[] = Str::limit($e->getMessage());
+
             return ActionResult::failure($this->errors[0] ?? 'There was an failure generating strategies');
         }
     }
@@ -97,22 +116,25 @@ class GenerateStrategyAction implements ActionInterface
     {
         Log::info('Start generation of strategy');
 
-        if (!$this->findOrCreateStrategyData()) {
+        if (! $this->findOrCreateStrategyData()) {
             Log::warning('findOrCreateStrategyData failed', ['errors' => $this->errors]);
+
             return false;
         }
 
         Log::info('Start calculation of baseline costs');
         $this->calculateBaselineCosts();
-        if (!$this->baselineValid) {
+        if (! $this->baselineValid) {
             Log::warning('Baseline strategy invalid', ['errors' => $this->errors]);
+
             return false;
         }
 
         Log::info('Start calculation of optimized strategy costs');
         $this->calculateStrategyCosts();
-        if (!$this->optimizedValid) {
+        if (! $this->optimizedValid) {
             Log::warning('Optimized strategy invalid', ['errors' => $this->errors]);
+
             return false;
         }
 
@@ -126,6 +148,7 @@ class GenerateStrategyAction implements ActionInterface
         $this->upsertStrategy();
 
         Log::info('Strategy generation completed');
+
         return true;
     }
 
@@ -151,6 +174,7 @@ class GenerateStrategyAction implements ActionInterface
         if ($strategyCount >= 15) {
             // Strategy already exists, skip generation
             $this->getStrategy($start, $end);
+
             return true;
         }
 
@@ -170,6 +194,7 @@ class GenerateStrategyAction implements ActionInterface
 
         if ($forecastData->count() === 0) {
             $this->errors[] = 'No forecast data available';
+
             return false;
         }
 
@@ -178,6 +203,7 @@ class GenerateStrategyAction implements ActionInterface
 
         if ($averageConsumptions->count() === 0) {
             $this->errors[] = 'No average consumption data available';
+
             return false;
         }
 
@@ -195,6 +221,7 @@ class GenerateStrategyAction implements ActionInterface
                 $forecastData->count(),
                 $slotsWithoutRates->first()->period_end->timezone('Europe/London')->format('D jS M H:i')
             );
+
             return false;
         }
 
@@ -223,12 +250,12 @@ class GenerateStrategyAction implements ActionInterface
             $weekAgoConsumption = $weekAgoConsumptionData->value ?? 0.0;
 
             $strategies[$dateTimePeriod] = [
-                'period'                => $forecast->period_end,
-                'import_value_inc_vat'  => $importValue,
-                'export_value_inc_vat'  => $exportValue,
-                'consumption_average'   => $avgConsumption,
+                'period' => $forecast->period_end,
+                'import_value_inc_vat' => $importValue,
+                'export_value_inc_vat' => $exportValue,
+                'consumption_average' => $avgConsumption,
                 'consumption_last_week' => $weekAgoConsumption,
-                'consumption_manual'    => $weekAgoConsumption,
+                'consumption_manual' => $weekAgoConsumption,
             ];
         }
 
@@ -254,12 +281,14 @@ class GenerateStrategyAction implements ActionInterface
         $calculator = new StrategyCostCalculator();
 
         $result = $this->calculateBaseStrategyThreshold();
-        if (!$result) {
+        if (! $result) {
             $this->baselineValid = false;
+
             return;
         }
         foreach ($this->baseStrategy as $strategy) {
-            $strategy->strategy2 = $strategy->import_value_inc_vat < $this->baseStrategyThreshold;
+            $strategy->strategy2 = ! $this->isPeakDischargePeriod($strategy->period)
+                && $strategy->import_value_inc_vat < $this->baseStrategyThreshold;
         }
 
         $i = 1;
@@ -278,6 +307,7 @@ class GenerateStrategyAction implements ActionInterface
                 $this->baselineComparisonCost = $calcResult->comparisonCost;
                 $this->baselineEndBattery = $calcResult->endBattery ?? 0.0;
                 $this->baselineBatteryResults = $calcResult->batteryResults ?? [];
+
                 return;
             }
             $periodToCharge = count($this->baseStrategy) - $i;
@@ -301,6 +331,12 @@ class GenerateStrategyAction implements ActionInterface
 
         foreach ($this->baseStrategy as $index => $strategy) {
             $hour = $strategy->period->hour;
+            if ($this->isPeakDischargePeriod($strategy->period)) {
+                $strategy->strategy1 = false;
+
+                continue;
+            }
+
             $isNight = $hour >= 16 || $hour < 8;
             $candidate = [
                 'index' => $index,
@@ -315,8 +351,8 @@ class GenerateStrategyAction implements ActionInterface
             $strategy->strategy1 = false;
         }
 
-        usort($nightCandidates, fn($a, $b) => $a['price'] <=> $b['price']);
-        usort($dayCandidates, fn($a, $b) => $a['price'] <=> $b['price']);
+        usort($nightCandidates, fn ($a, $b) => $a['price'] <=> $b['price']);
+        usort($dayCandidates, fn ($a, $b) => $a['price'] <=> $b['price']);
         $cheapNightIndices = array_slice(array_column($nightCandidates, 'index'), 0, 3);
         $cheapDayIndices = array_slice(array_column($dayCandidates, 'index'), 0, 3);
         $cheapIndices = array_merge($cheapNightIndices, $cheapDayIndices);
@@ -366,8 +402,10 @@ class GenerateStrategyAction implements ActionInterface
         $isOptimizedBetter = ($this->optimizedComparisonCost ?? $this->optimizedCost)
             < ($this->baselineComparisonCost ?? $this->baselineCost);
         foreach ($this->baseStrategy as $strategy) {
-            $strategy->strategy_manual = $strategy->strategy_manual
-                ?: ($isOptimizedBetter ? $strategy->strategy1 : $strategy->strategy2);
+            $strategy->strategy_manual = $this->isPeakDischargePeriod($strategy->period)
+                ? false
+                : ($strategy->strategy_manual
+                    ?? ($isOptimizedBetter ? $strategy->strategy1 : $strategy->strategy2));
         }
 
         $calculator = new StrategyCostCalculator();
@@ -386,6 +424,7 @@ class GenerateStrategyAction implements ActionInterface
             $strategy->battery_charge_amount = $batteryResult->chargeAmount;
             $strategy->battery_percentage_manual = $batteryResult->batteryPercentage;
             $strategy->battery_average_cost = $batteryResult->averageStorageCost;
+            $strategy->battery_discharge_cost = $batteryResult->dischargeCostPence;
             $strategy->import_amount = $batteryResult->importAmount;
             $strategy->export_amount = $batteryResult->exportAmount;
         }
@@ -395,7 +434,7 @@ class GenerateStrategyAction implements ActionInterface
     {
         $updates = [];
         foreach ($this->baseStrategy as $strategy) {
-            if (!$strategy->isDirty()) {
+            if (! $strategy->isDirty()) {
                 continue;
             }
 
@@ -407,7 +446,7 @@ class GenerateStrategyAction implements ActionInterface
             $updates[] = $update;
         }
 
-        if (!empty($updates)) {
+        if (! empty($updates)) {
             Strategy::upsert(
                 $updates,
                 'id',
@@ -417,6 +456,7 @@ class GenerateStrategyAction implements ActionInterface
                     'strategy_manual',
                     'battery_percentage_manual',
                     'battery_average_cost',
+                    'battery_discharge_cost',
                     'battery_percentage1',
                     'battery_charge_amount',
                     'import_amount',
@@ -442,7 +482,20 @@ class GenerateStrategyAction implements ActionInterface
                 'import_value_inc_vat',
                 'export_value_inc_vat',
                 'strategy_manual',
+                'strategy1',
+                'strategy2',
             ]);
+    }
+
+    private function isPeakDischargePeriod(?CarbonInterface $period): bool
+    {
+        if ($period === null) {
+            return false;
+        }
+
+        $localTime = $period->copy()->timezone('Europe/London')->format('H:i');
+
+        return $localTime >= '16:00' && $localTime < '19:00';
     }
 
     private function calculateBaseStrategyThreshold(): bool
@@ -453,7 +506,8 @@ class GenerateStrategyAction implements ActionInterface
             ->toArray();
 
         if (count($importCosts) === 0) {
-            $this->errors[] = "No import costs found";
+            $this->errors[] = 'No import costs found';
+
             return false;
         }
 

@@ -13,6 +13,18 @@ Schedule::command('app:refresh-octopus-tariffs')
     ->dailyAt('16:30')
     ->timezone('Europe/London')
     ->withoutOverlapping();
+Schedule::command('solis:inverter-data')
+    ->dailyAt('01:00')
+    ->timezone('Europe/London')
+    ->withoutOverlapping();
+Schedule::command('solis:inverter-data --today')
+    ->dailyAt('16:30')
+    ->timezone('Europe/London')
+    ->withoutOverlapping();
+Schedule::command('app:generate-strategy')
+    ->dailyAt('16:35')
+    ->timezone('UTC')
+    ->withoutOverlapping();
 
 /*
  * Solcast is fetched every eight hours (UTC). Each run is two minutes later than the previous one so the

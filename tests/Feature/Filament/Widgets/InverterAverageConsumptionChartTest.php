@@ -39,8 +39,7 @@ final class InverterAverageConsumptionChartTest extends TestCase
             ['time' => '01:30:00', 'value' => 0.15],
         ]);
 
-        $fake = new class ($series)
-        {
+        $fake = new class ($series) {
             public function __construct(private Collection $ret)
             {
             }

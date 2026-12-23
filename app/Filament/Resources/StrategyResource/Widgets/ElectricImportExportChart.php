@@ -49,7 +49,7 @@ class ElectricImportExportChart extends ChartWidget
                 [
                     'label'           => 'Export (p)',
                     'type'            => 'bar',
-                    'data'            => $rawData->map(fn($item) => sprintf('%0.2f', $item['export_cost'])),
+                    'data'            => $rawData->map(fn ($item) => sprintf('%0.2f', $item['export_cost'])),
                     'backgroundColor' => 'rgba(54, 162, 235, 0.2)',
                     'borderColor'     => 'rgb(54, 162, 235)',
                     'yAxisID'         => 'y',
@@ -57,13 +57,13 @@ class ElectricImportExportChart extends ChartWidget
                 [
                     'label'       => 'Export accumulative cost',
                     'type'        => 'line',
-                    'data'        => $rawData->map(fn($item) => sprintf('%0.2f', -$item['export_accumulative_cost'])),
+                    'data'        => $rawData->map(fn ($item) => sprintf('%0.2f', -$item['export_accumulative_cost'])),
                     'borderColor' => 'rgb(75, 192, 192)',
                     'yAxisID'     => 'y1',
                 ],
                 [
                     'label'           => 'Import (p)',
-                    'data'            => $rawData->map(fn($item) => sprintf('%0.2f', $item['import_cost'])),
+                    'data'            => $rawData->map(fn ($item) => sprintf('%0.2f', $item['import_cost'])),
                     'backgroundColor' => 'rgba(255, 159, 64, 0.2)',
                     'borderColor'     => 'rgb(255, 159, 64)',
                     'yAxisID'         => 'y',
@@ -71,26 +71,26 @@ class ElectricImportExportChart extends ChartWidget
                 [
                     'label'       => 'Import accumulative cost',
                     'type'        => 'line',
-                    'data'        => $rawData->map(fn($item) => sprintf('%0.2f', -$item['import_accumulative_cost'])),
+                    'data'        => $rawData->map(fn ($item) => sprintf('%0.2f', -$item['import_accumulative_cost'])),
                     'borderColor' => 'rgb(255, 99, 132)',
                     'yAxisID'     => 'y1',
                 ],
                 [
                     'label'       => 'Net accumulative cost',
                     'type'        => 'line',
-                    'data'        => $rawData->map(fn($item) => sprintf('%0.2f', -$item['net_accumulative_cost'])),
+                    'data'        => $rawData->map(fn ($item) => sprintf('%0.2f', -$item['net_accumulative_cost'])),
                     'borderColor' => 'rgb(54, 162, 235)',
                     'yAxisID'     => 'y1',
                 ],
                 [
                     'label'       => 'Battery (%)',
                     'type'        => 'line',
-                    'data'        => $rawData->map(fn($item) => $item['battery_percent']),
+                    'data'        => $rawData->map(fn ($item) => $item['battery_percent']),
                     'borderColor' => 'rgb(255, 159, 64)',
                     'yAxisID'     => 'y2',
                 ],
             ],
-            'labels'   => $rawData->map(fn($item) => Carbon::parse($item['interval_start'], 'UTC')
+            'labels'   => $rawData->map(fn ($item) => Carbon::parse($item['interval_start'], 'UTC')
                 ->timezone('Europe/London')
                 ->format('H:i')),
         ];

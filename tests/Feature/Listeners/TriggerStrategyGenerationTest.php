@@ -28,13 +28,13 @@ final class TriggerStrategyGenerationTest extends TestCase
 
         // Expect two dispatches: today 4pm and tomorrow 4pm
         $commandBus->shouldReceive('dispatch')
-            ->with(m::on(fn($command) => $command instanceof GenerateStrategyCommand
+            ->with(m::on(fn ($command) => $command instanceof GenerateStrategyCommand
                 && $command->period === '2026-04-16 16:00'))
             ->once()
             ->andReturn(ActionResult::success());
 
         $commandBus->shouldReceive('dispatch')
-            ->with(m::on(fn($command) => $command instanceof GenerateStrategyCommand
+            ->with(m::on(fn ($command) => $command instanceof GenerateStrategyCommand
                 && $command->period === '2026-04-17 16:00'))
             ->once()
             ->andReturn(ActionResult::success());
@@ -55,13 +55,13 @@ final class TriggerStrategyGenerationTest extends TestCase
 
         // Expect one dispatch: today 4pm
         $commandBus->shouldReceive('dispatch')
-            ->with(m::on(fn($command) => $command instanceof GenerateStrategyCommand
+            ->with(m::on(fn ($command) => $command instanceof GenerateStrategyCommand
                 && $command->period === '2026-04-16 16:00'))
             ->once()
             ->andReturn(ActionResult::success());
 
         $commandBus->shouldNotReceive('dispatch')
-            ->with(m::on(fn($command) => $command instanceof GenerateStrategyCommand
+            ->with(m::on(fn ($command) => $command instanceof GenerateStrategyCommand
                 && $command->period === '2026-04-17 16:00'));
 
         // Seed AgileImport to have data only until 17th 4pm

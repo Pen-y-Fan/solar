@@ -12,8 +12,8 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Carbon\CarbonPeriod;
 use Illuminate\Support\Collection;
-use PHPUnit\Framework\TestCase;
 use Mockery;
+use PHPUnit\Framework\TestCase;
 use ReflectionException;
 use ReflectionMethod;
 use ReflectionProperty;
@@ -33,12 +33,13 @@ final class GenerateStrategyActionTest extends TestCase
         $strategy->id = $id;
         $strategy->period = $start;
         $strategy->forecast = $forecastData;
+
         return $strategy;
     }
 
     private function makeAction(): GenerateStrategyAction
     {
-        $stubRepo = new class implements InverterRepositoryInterface {
+        $stubRepo = new class () implements InverterRepositoryInterface {
             public function getAverageConsumptionByTime(
                 CarbonInterface $startDate
             ): Collection {
@@ -59,13 +60,13 @@ final class GenerateStrategyActionTest extends TestCase
     private function forecastEntry(CarbonInterface $period, ?float $import, ?float $export, float $pv): object
     {
         // Create simple value objects with value_inc_vat properties like Eloquent models would expose
-        $importCost = $import === null ? null : (object)['value_inc_vat' => $import];
-        $exportCost = $export === null ? null : (object)['value_inc_vat' => $export];
+        $importCost = $import === null ? null : (object) ['value_inc_vat' => $import];
+        $exportCost = $export === null ? null : (object) ['value_inc_vat' => $export];
 
-        return (object)[
-            'period_end'  => $period,
-            'importCost'  => $importCost,
-            'exportCost'  => $exportCost,
+        return (object) [
+            'period_end' => $period,
+            'importCost' => $importCost,
+            'exportCost' => $exportCost,
             'pv_estimate' => $pv,
         ];
     }
@@ -97,7 +98,7 @@ final class GenerateStrategyActionTest extends TestCase
         $this->assertCount(4, $action->baselineBatteryResults);
 
         $action->baseStrategy->each(
-            fn($strategy) => $this->assertFalse($strategy->strategy_manual, 'Charge should be false')
+            fn ($strategy) => $this->assertFalse($strategy->strategy_manual, 'Charge should be false')
         );
         $this->assertGreaterThanOrEqual(90.0, $action->baselineEndBattery);
         $this->assertTrue($action->baselineValid);
@@ -130,12 +131,13 @@ final class GenerateStrategyActionTest extends TestCase
         $this->assertGreaterThan(0.0, $action->baselineCost);
         $this->assertEquals(
             [false, false, true, true],
-            $action->baseStrategy->map(fn($strategy) => $strategy->strategy2)->toArray()
+            $action->baseStrategy->map(fn ($strategy) => $strategy->strategy2)->toArray()
         );
         $this->assertGreaterThanOrEqual(90.0, $action->baselineEndBattery);
         $this->assertTrue($action->baselineValid);
         $this->assertEmpty($action->errors);
     }
+
     public function testCalculateBaselineCostsFailsWhenEndBatteryLow(): void
     {
         // Arrange
@@ -163,12 +165,12 @@ final class GenerateStrategyActionTest extends TestCase
         // Baseline will try and charge the battery
         $this->assertEquals(
             [true, true],
-            $action->baseStrategy->map(fn($strategy) => $strategy->strategy2)->toArray()
+            $action->baseStrategy->map(fn ($strategy) => $strategy->strategy2)->toArray()
         );
         $this->assertLessThanOrEqual(90.0, $action->baselineCost);
         $this->assertFalse($action->baselineValid);
         $this->assertNotEmpty($action->errors);
-        $this->assertStringStartsWith("Baseline end battery", $action->errors[0]);
+        $this->assertStringStartsWith('Baseline end battery', $action->errors[0]);
     }
 
     /**
@@ -234,7 +236,7 @@ final class GenerateStrategyActionTest extends TestCase
         $this->assertLessThanOrEqual(90.0, $action->optimizedEndBattery);
         $this->assertFalse($action->optimizedValid);
         $this->assertNotEmpty($action->errors);
-        $this->assertStringStartsWith("Optimise end battery", $action->errors[0]);
+        $this->assertStringStartsWith('Optimise end battery', $action->errors[0]);
     }
 
     /**
@@ -274,7 +276,7 @@ final class GenerateStrategyActionTest extends TestCase
     public function testCalculateFinalCostPopulatesManualWithBestWhenNullOptimizedBattery(): void
     {
         $action = $this->makeAction();
-        $start = CarbonImmutable::now();
+        $start = CarbonImmutable::parse('2026-12-11 00:00:00', 'UTC');
         $strategies = collect();
         $periods = new CarbonPeriod($start, '30 minutes', 4);
         foreach ($periods as $i => $period) {
@@ -284,7 +286,7 @@ final class GenerateStrategyActionTest extends TestCase
             $strategy->import_value_inc_vat = 0.35;
             $strategy->strategy1 = $i === 0; // charge first
             $strategy->strategy2 = false;
-            $strategy->strategy_manual = false;
+            $strategy->strategy_manual = null;
             $strategies->add($strategy);
         }
         $action->baseStrategy = $strategies;
@@ -315,7 +317,7 @@ final class GenerateStrategyActionTest extends TestCase
     public function testCalculateFinalCostPreservesExistingManualFlags(): void
     {
         $action = $this->makeAction();
-        $start = CarbonImmutable::now();
+        $start = CarbonImmutable::parse('2026-12-11 00:00:00', 'UTC');
         $strategies = collect();
         $periods = new CarbonPeriod($start, '30 minutes', 4);
         foreach ($periods as $i => $period) {
@@ -325,7 +327,7 @@ final class GenerateStrategyActionTest extends TestCase
             $strategy->import_value_inc_vat = 0.35;
             $strategy->strategy1 = false;
             $strategy->strategy2 = false;
-            $strategy->strategy_manual = $i === 1; // preserve middle
+            $strategy->strategy_manual = $i === 1 ? true : null; // preserve middle
             $strategies->add($strategy);
         }
         $action->baseStrategy = $strategies;
@@ -349,7 +351,7 @@ final class GenerateStrategyActionTest extends TestCase
     public function testCalculateFinalCostSelectsByEfficiencyAwareComparisonInsteadOfCashCost(): void
     {
         $action = $this->makeAction();
-        $start = CarbonImmutable::parse('2026-12-11 16:00:00', 'UTC');
+        $start = CarbonImmutable::parse('2026-12-11 19:00:00', 'UTC');
         $strategies = collect();
         $periods = new CarbonPeriod($start, '30 minutes', 4);
         foreach ($periods as $i => $period) {
@@ -359,7 +361,7 @@ final class GenerateStrategyActionTest extends TestCase
             $strategy->import_value_inc_vat = 26.73;
             $strategy->strategy1 = $i === 0;
             $strategy->strategy2 = $i === 3;
-            $strategy->strategy_manual = false;
+            $strategy->strategy_manual = null;
             $strategies->add($strategy);
         }
         $action->baseStrategy = $strategies;

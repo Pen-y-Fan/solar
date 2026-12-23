@@ -3,11 +3,11 @@
 namespace Tests\Feature\Console;
 
 use App\Domain\Energy\Models\Inverter;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class SolisInverterDataCommandTest extends TestCase
@@ -48,10 +48,30 @@ class SolisInverterDataCommandTest extends TestCase
             '*inverterDay*' => Http::response(['success' => true, 'data' => []], 200),
         ]);
 
-        $yesterday = Carbon::yesterday()->format('Y-m-d');
+        $yesterday = Carbon::yesterday('Europe/London')->format('Y-m-d');
         $this->artisan('solis:inverter-data')
             ->expectsOutputToContain("Solis inverter data upsert completed for {$yesterday}")
             ->assertExitCode(0);
+    }
+
+    public function testCommandCanFetchTheCurrentLondonDay(): void
+    {
+        Config::set('solis', [
+            'key_id' => 'test-key',
+            'key_secret' => 'test-secret',
+            'api_url' => 'https://test.solis/',
+            'inverter_id' => 'test-id',
+        ]);
+        Http::fake([
+            '*inverterDay*' => Http::response(['success' => true, 'data' => []], 200),
+        ]);
+        Carbon::setTestNow(Carbon::parse('2026-12-23 16:30:00', 'Europe/London'));
+
+        $this->artisan('solis:inverter-data', ['--today' => true])
+            ->expectsOutputToContain('Solis inverter data upsert completed for 2026-12-23')
+            ->assertExitCode(0);
+
+        Http::assertSent(fn (Request $request): bool => $request['time'] === '2026-12-23');
     }
 
     public function testUpsertsRecordsToDatabase(): void
